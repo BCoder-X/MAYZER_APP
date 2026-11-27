@@ -9,7 +9,10 @@ services:
   db:
     image: mysql:8.4
     restart: unless-stopped
-    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --log-bin-trust-function-creators=ON
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD}
       MYSQL_DATABASE: mayzer_db
@@ -20,7 +23,11 @@ services:
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     # El puerto de MySQL no se publica: solo es accesible dentro de la red de Docker.
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent",
+        ]
       interval: 10s
       timeout: 10s
       retries: 10
@@ -59,8 +66,8 @@ services:
       BACKUP_DIR: /app/backups
     volumes:
       - mayzer_uploads:/app/uploads
-      - mayzer_backups:/app/backups     # el backend solo lista, solicita y entrega respaldos (los hace «backup»)
-      - ./database:/database:ro        # permite ejecutar db_init.js dentro del contenedor
+      - mayzer_backups:/app/backups # el backend solo lista, solicita y entrega respaldos (los hace «backup»)
+      - ./database:/database:ro # permite ejecutar db_init.js dentro del contenedor
     # El backend NO se publica en el host: solo nginx (servicio «frontend») llega a él por la red de Docker.
     # Con TRUST_PROXY activo, publicarlo permitiría falsear X-Forwarded-For y saltarse los límites de intentos.
     expose:
@@ -91,7 +98,7 @@ services:
       - mayzer_backups:/backups
       - mayzer_uploads:/uploads:ro
     tmpfs:
-      - /var/lib/mysql                 # la imagen base declara este volumen; no se usa aquí
+      - /var/lib/mysql # la imagen base declara este volumen; no se usa aquí
 
   frontend:
     build:

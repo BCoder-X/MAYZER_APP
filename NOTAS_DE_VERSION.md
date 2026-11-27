@@ -1,0 +1,57 @@
+# MAYZER — Notas de versión
+
+## Versión 1.0.0.0 — Primera versión de lanzamiento
+**Autor y responsable:** Bryan David López Campos · alias de GitHub: **BCoder-X**
+**Fecha del paquete:** 27 de noviembre de 2026
+
+> Las versiones 1.0.0, 2.0.0 … 11.0.0, 13, 14, 1.1.1, etc. que aparecen en `docs/historial-interno/` son **versiones internas de desarrollo**. **No** se publicaron. Esta es la **primera y única versión de lanzamiento**: `1.0.0.0`.
+
+### Qué incluye
+- Formulario público de solicitud de cursos (empresas, grupos SENA e independientes), sin cuenta.
+- Revisión de solicitudes y aspirantes, asignación a grupos con control de cupos.
+- Catálogo de cursos, grupos, instructores, lugares de clase y calendario, **por sede (multisede)**.
+- Tres roles con permisos distintos: administrador, instructor y supervisor.
+- Reportes y exportación en PDF, Excel y ZIP; correos de notificación; perfil y cambio de contraseña.
+- Respaldos cifrados y verificados, gestionados desde la ventana «Respaldos» del supervisor.
+- Página pública **Ayuda, contacto y legal** (`/ayuda`) y página «Acerca de» con versión y créditos.
+
+### Cambios de preparación del lanzamiento
+- **Versión única `1.0.0.0`** en la aplicación (pie de la portada, «Acerca de», `/ayuda`), `GET /api/health`, `VERSION`, campo `mayzerVersion` de ambos `package.json`, documentación y estas notas. (npm solo admite tres números en el campo estándar `version`, que queda en `1.0.0`.)
+- **Créditos corregidos:** «Bryan David López Campos», alias «BCoder-X».
+- **Dependencias:** actualizadas `multer` 2.5.0, `nodemailer` 10.6.1, `axios` 1.21.1 y `vite` 8.4.0; `npm audit` queda en **0 vulnerabilidades** en backend y frontend (producción y desarrollo).
+- **Sin servicios de terceros en el navegador:** la fuente Inter se sirve desde el propio sitio (se eliminó Google Fonts) y la política CSP ya no autoriza dominios externos.
+- **Respaldo:** `backup.sh` ya no sigue enlaces simbólicos al empaquetar los documentos (riesgo residual R-2 cerrado).
+- **Ayuda, contacto y privacidad públicas** en `/ayuda`, enlazadas desde la portada y desde el aviso del formulario.
+- **Documentos añadidos:** `LICENSE`, `SECURITY.md`, `THIRD_PARTY_LICENSES.md`, `scripts/firmar_entrega.sh` y `scripts/verificar_entrega.sh`.
+- **Limpieza:** el historial y los informes internos pasaron a `docs/historial-interno/`; el icono grande no usado (`ICON_MAYZER.png`) pasó a `docs/recursos/`; se eliminó un `package-lock.json` vacío de la raíz.
+
+### Requisitos
+- Node.js **22.12 o superior** (solo para desarrollo o ejecución sin Docker).
+- MySQL **8.4** (probado en MariaDB 10.11).
+- Docker y Docker Compose para el despliegue incluido (`docker-compose.yml`).
+- **HTTPS** delante de nginx (balanceador o certificado propio; plantilla en `docs/https/`).
+- Variables de entorno propias: `DB_ROOT_PASSWORD`, `DB_PASSWORD`, `JWT_SECRET`, `ENCRYPTION_KEY`, `BACKUP_PASSPHRASE` (ver `.env.docker.example`).
+
+### Limitaciones conocidas
+1. **Textos legales sin validación jurídica.** Faltan por confirmar la entidad titular, el correo/teléfono/dirección/horario oficiales, los plazos de conservación de datos, si hay encargados externos y el texto definitivo de privacidad y condiciones. «Acerca de» y `/ayuda` los marcan como «Pendiente de confirmar». El único canal de contacto confirmado es el del desarrollador (GitHub BCoder-X).
+2. **Licencia:** `LICENSE` está como «Todos los derechos reservados». Si el titular decide otra licencia, hay que cambiarla en `LICENSE`, en los `package.json` y en `acercaDe.js`.
+3. **No se probó con Docker real ni con MySQL 8.4** (la base de pruebas fue MariaDB 10.11). Haz `docker compose up` completo y una restauración de respaldo antes de abrir al público.
+4. **Pruebas de integración y de seguridad del backend** (BD, multisede, perfil, correo, ataques OWASP) necesitan MySQL y la API en marcha: su última corrida completa fue la de la versión interna 13. En esta preparación se ejecutaron las unitarias del backend (44) y todas las del frontend (108) y la compilación; **conviene repetir la suite completa** en el entorno de despliegue.
+5. **Sin pruebas con celular real ni lectores de pantalla**, y sin escáneres externos (ZAP, nmap, sqlmap).
+6. **Firma digital:** el paquete trae suma SHA-256 y scripts para firmar con tu clave GPG, pero **la firma la debe generar el autor con su propia clave privada**; este paquete no incluye ninguna clave.
+7. **HTTPS/HSTS** no se pueden imponer desde el repositorio: dependen del despliegue (HSTS está comentado en `frontend/security-headers.conf`).
+8. Un cliente anónimo puede subir hasta 10 solicitudes por hora por IP: monitorea el espacio en disco. Otros riesgos residuales: `docs/historial-interno/INFORME_FASE11.md` §7.
+9. `seed.sql` incluye cuentas y clave de **demostración**; el backend las rechaza en producción, pero **no cargues el seed completo** en producción (ver README → «Producción con Docker»).
+10. La CSP conserva `style-src 'unsafe-inline'` porque React usa estilos en línea.
+
+### Cómo cambia la versión (acuerdo para futuras publicaciones)
+Formato `MAYOR.MENOR.PARCHE.REVISIÓN`:
+- **MAYOR:** cambios incompatibles o rediseños grandes.
+- **MENOR:** funciones nuevas compatibles.
+- **PARCHE:** correcciones de errores y de seguridad.
+- **REVISIÓN:** reconstrucciones sin cambios de código (por ejemplo, empaquetar de nuevo).
+
+Para publicar una versión nueva se actualizan **a la vez**: `VERSION`, `mayzerVersion` (y `version` con los tres primeros números) en `backend/package.json` y `frontend/package.json`, estas notas y el nombre del ZIP. La prueba `frontend/tests/lanzamiento.test.jsx` falla si esos valores no coinciden entre sí. Los números internos de fase **no** se publican.
+
+### Cómo corregir fallos y publicar actualizaciones
+Reporta fallos según `SECURITY.md`; se corrige, se ejecutan las pruebas, se sube la versión de PARCHE, se firma la entrega y se actualizan estas notas. Guarda siempre una copia del ZIP exacto publicado, su `.sha256` y su firma.

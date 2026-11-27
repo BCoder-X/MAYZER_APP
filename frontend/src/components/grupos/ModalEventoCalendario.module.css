@@ -1,0 +1,5 @@
+
+.indicator-brand { background: var(--brand-light); border: 1px solid rgba(255,103,25,.25); border-radius: 8px; padding: 8px 14px; margin-bottom: 16px; font-size: 13px; color: var(--brand-text); display: flex; align-items: center; gap: 8px; }
+.indicator-base  { border-radius: 8px; padding: 8px 14px; margin-bottom: 16px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.modal-title-mb  { margin-bottom: 6px; }
+.textarea-obs    { min-height: 70px; resize: vertical; }

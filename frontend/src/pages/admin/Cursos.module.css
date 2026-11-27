@@ -1,0 +1,39 @@
+.headerAcciones {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.textoRequisitos {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+
+.textoBloqueado {
+  font-size: 11px;
+  color: var(--warning, #b45309);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.celdaDuracion {
+  font-weight: 700;
+  color: var(--brand);
+}
+
+.celdaDescripcion {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  max-width: 260px;
+}
+
+.btnDanger {
+  color: var(--danger);
+}
+
+.btnSuccess {
+  color: var(--success, #16a34a);
+}

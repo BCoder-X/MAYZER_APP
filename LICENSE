@@ -1,0 +1,24 @@
+MAYZER — Gestión Integral de Cursos
+Versión de lanzamiento 1.0.0.0
+
+Copyright (c) 2026 Bryan David López Campos (alias de GitHub: BCoder-X)
+Todos los derechos reservados.
+
+Este software y su documentación son obra de su autor. Salvo autorización expresa y por escrito
+del autor, no se permite copiar, modificar, distribuir, sublicenciar ni usar este software con
+fines distintos de su evaluación o de su operación autorizada por el autor.
+
+EL SOFTWARE SE ENTREGA «TAL CUAL», SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O IMPLÍCITA, INCLUIDAS
+LAS GARANTÍAS DE COMERCIABILIDAD, IDONEIDAD PARA UN FIN DETERMINADO Y NO INFRACCIÓN. EN NINGÚN
+CASO EL AUTOR SERÁ RESPONSABLE DE RECLAMACIONES, DAÑOS U OTRAS RESPONSABILIDADES DERIVADAS DEL
+USO DEL SOFTWARE.
+
+Componentes de terceros
+-----------------------
+Este software incluye bibliotecas y recursos de terceros (por ejemplo React, Express, la fuente
+Inter) que se rigen por sus propias licencias, listadas en THIRD_PARTY_LICENSES.md. Esta licencia
+no modifica ni sustituye las licencias de esos componentes.
+
+Nota: si el titular decide publicar MAYZER con una licencia abierta (por ejemplo MIT o Apache-2.0)
+o ceder derechos a una entidad, este archivo, el campo «license» de los package.json y los datos
+de «Acerca de» (frontend/src/config/acercaDe.js) deben actualizarse juntos.

@@ -1,0 +1,30 @@
+.statPendiente {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.totalRegistros {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.celdaId {
+  color: var(--text-tertiary);
+  font-family: monospace;
+  font-size: 12px;
+}
+.celdaNit {
+  font-family: monospace;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+.celdaCurso {
+  font-size: 13px;
+}
+.colCentro {
+  text-align: center;
+}
+.celdaFecha {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}

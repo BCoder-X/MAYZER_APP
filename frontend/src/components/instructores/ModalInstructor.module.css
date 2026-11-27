@@ -1,0 +1,10 @@
+.alert-mb        { margin-bottom: 16px; }
+.label-opcional  { color: var(--text-tertiary); font-weight: 400; }
+.color-row       { display: flex; align-items: center; gap: 10px; }
+.input-color     { width: 42px; height: 32px; padding: 2px; border: 1px solid var(--border2);
+                   border-radius: 6px; cursor: pointer; }
+.color-hint      { font-size: 12px; color: var(--text-tertiary); }
+.btn-reset-color { background: none; border: none; cursor: pointer; font-size: 11px;
+                   color: var(--danger); padding: 0; }
+.input-readonly  { background: var(--bg2, #f5f5f5); color: var(--text-tertiary);
+                   cursor: not-allowed; }

@@ -1,0 +1,32 @@
+/* Esqueletos de carga — ver components/common/Skeleton.jsx */
+.sk-wrap { position: relative; opacity: 0; animation: sk-aparecer .2s ease-out 150ms forwards; }   /* sin parpadeo si carga rápido */
+@keyframes sk-aparecer { to { opacity: 1; } }
+
+/* Solo para lectores de pantalla */
+.sk-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.sk { display: block; border-radius: 6px; max-width: 100%;
+  background: linear-gradient(90deg, var(--border) 0%, var(--bg-subtle) 50%, var(--border) 100%);
+  background-size: 200% 100%; animation: sk-brillo 1.3s ease-in-out infinite; }
+@keyframes sk-brillo { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+.sk-gap    { margin-top: 12px; }
+.sk-gap-lg { margin-top: 22px; }
+
+/* Tabla */
+.sk-tabla { padding: 4px 16px 12px; }
+.sk-fila { display: grid; grid-template-columns: repeat(var(--sk-cols, 5), 1fr); gap: 18px; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--border); }
+.sk-fila:last-child { border-bottom: 0; }
+.sk-fila-head { padding: 12px 0; }
+
+/* Texto */
+.sk-lineas { display: flex; flex-direction: column; gap: 12px; padding: 8px 0; }
+
+/* Panel */
+.sk-panel .stat-card .sk-gap { margin-top: 14px; }
+.sk-card { padding: 20px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sk { animation: none; background: var(--border); }
+  .sk-wrap { animation-duration: 0s; }
+}

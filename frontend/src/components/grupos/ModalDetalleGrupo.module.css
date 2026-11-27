@@ -1,0 +1,11 @@
+
+.datos-grid        { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.dato-box          { background: var(--bg); padding: 10px 14px; border-radius: var(--r-sm); }
+.dato-key          { font-size: 11px; color: var(--text-tertiary); font-weight: 700;
+                     margin-bottom: 2px; text-transform: uppercase; }
+.dato-val          { font-size: 13px; font-weight: 600; }
+.asp-seccion-titulo{ font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+
+@media (max-width: 600px) {
+  .datos-grid { grid-template-columns: 1fr; }
+}

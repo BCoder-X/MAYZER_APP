@@ -1,0 +1,7 @@
+
+.contador    { font-size: 11px; color: var(--text-tertiary); text-align: right; margin-top: 4px; }
+
+.contador    { color: var(--text-tertiary); font-size: 11px; }
+
+.textarea-motivo { min-height: 120px; }
+.alert-mb { margin-bottom: 16px; }

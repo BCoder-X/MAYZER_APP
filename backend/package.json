@@ -1,0 +1,55 @@
+{
+  "name": "mayzer-backend",
+  "version": "1.0.0",
+  "description": "Backend de Mayzer - SENA Palmira",
+  "author": "Bryan David López Campos (BCoder-X) <https://github.com/BCoder-X>",
+  "main": "src/index.js",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "db:init": "node src/scripts/db_init.js",
+    "db:schema": "node src/scripts/db_init.js --solo-esquema",
+    "db:seed": "node src/scripts/db_init.js --solo-seed",
+    "db:supervisor": "node src/scripts/crear_supervisor.js",
+    "db:cifrado": "node src/scripts/cifrar_legado.js",
+    "db:codificacion": "node src/scripts/reparar_codificacion.js",
+    "db:backfill-hash": "node src/scripts/backfill_documento_hash.js",
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:unit": "node --test \"tests/unit/*.test.js\"",
+    "test:db": "node --test tests/integracion/db.test.js",
+    "test:multisede": "node tests/integracion/multisede.test.js",
+    "test:perfil": "node tests/integracion/perfil.test.js",
+    "test:correo": "node tests/integracion/correo.test.js",
+    "test:seguridad": "node tests/seguridad/seguridad.test.js",
+    "test:integracion": "bash tests/ejecutar_integracion.sh"
+  },
+  "dependencies": {
+    "archiver": "8.0.0",
+    "bcryptjs": "3.0.3",
+    "compression": "1.8.2",
+    "cookie-parser": "1.4.7",
+    "cors": "2.8.6",
+    "dotenv": "17.4.2",
+    "express": "5.2.1",
+    "express-rate-limit": "8.7.0",
+    "helmet": "8.3.0",
+    "jsonwebtoken": "9.0.3",
+    "multer": "2.5.0",
+    "mysql2": "3.24.4",
+    "nodemailer": "10.6.1",
+    "pdfkit": "0.20.2",
+    "xlsx-js-style": "1.2.0"
+  },
+  "overrides": {
+    "readdir-glob": {
+      "minimatch": "11.0.9"
+    }
+  },
+  "mayzerVersion": "1.0.0.0",
+  "license": "UNLICENSED",
+  "homepage": "https://github.com/BCoder-X"
+}

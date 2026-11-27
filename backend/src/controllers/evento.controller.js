@@ -1,0 +1,142 @@
+const { pool, CAT }   = require('../config/db');
+const { handleError } = require('../utils/response.utils');
+const { filtroSede, enteroPositivo } = require('../utils/sede.utils');
+
+// Un evento pertenece a la sede de su grupo. Estas búsquedas solo devuelven
+// grupos/eventos dentro del alcance del usuario (otra sede = no existe).
+async function grupoEnAlcance(req, grupoId) {
+  const params = [grupoId];
+  const [filas] = await pool.execute(
+    `SELECT id, sede_id FROM grupo WHERE id = ? AND deleted_at IS NULL${filtroSede(req, 'sede_id', params)}`,
+    params
+  );
+  return filas[0] || null;
+}
+
+async function eventoEnAlcance(req, eventoId) {
+  const params = [eventoId];
+  const [filas] = await pool.execute(
+    `SELECT ev.id, ev.lugar_id, g.sede_id FROM evento ev JOIN grupo g ON g.id = ev.grupo_id
+     WHERE ev.id = ?${filtroSede(req, 'g.sede_id', params)}`,
+    params
+  );
+  return filas[0] || null;
+}
+
+// El lugar debe ser de la sede del grupo y estar activo. Al editar se tolera que el evento
+// conserve su lugar actual aunque se haya desactivado después (historial intacto).
+// Devuelve un mensaje de error o null si es válido.
+async function errorDeLugar(sedeId, lugarId, lugarActualId = null) {
+  if (lugarId === undefined || lugarId === null || lugarId === '') return null;
+  const id = Number(lugarId);
+  if (!Number.isInteger(id) || id <= 0) return 'El lugar no es válido';
+  const [filas] = await pool.execute('SELECT activo FROM lugar WHERE id = ? AND sede_id = ?', [id, sedeId]);
+  if (!filas.length) return 'El lugar no pertenece a la sede del grupo';
+  if (!filas[0].activo && id !== Number(lugarActualId)) return 'El lugar está desactivado';
+  return null;
+}
+
+async function listar(req, res) {
+  try {
+    const { mes, anio, grupo_id, instructor_id } = req.query;
+    const params = [];
+    let clausulaWhere = 'WHERE g.deleted_at IS NULL';
+    clausulaWhere += filtroSede(req, 'g.sede_id', params);
+
+    if (mes)      { clausulaWhere += ' AND MONTH(ev.fecha_inicio) = ?'; params.push(mes); }
+    if (anio)     { clausulaWhere += ' AND YEAR(ev.fecha_inicio) = ?';  params.push(anio); }
+    if (grupo_id) { clausulaWhere += ' AND ev.grupo_id = ?'; params.push(grupo_id); }
+
+    if (req.usuario.rol_id === CAT.rol.INSTRUCTOR) {
+      clausulaWhere += ' AND g.instructor_id = ?';
+      params.push(req.usuario.instructor_id);
+    } else if (instructor_id) {
+      clausulaWhere += ' AND g.instructor_id = ?';
+      params.push(enteroPositivo(instructor_id) ?? 0);
+    }
+
+    const [filas] = await pool.execute(
+      `SELECT ev.id, ev.titulo, ev.observaciones,
+              DATE_FORMAT(ev.fecha_inicio, '%Y-%m-%d') AS fecha_inicio,
+              DATE_FORMAT(ev.fecha_fin,   '%Y-%m-%d') AS fecha_fin,
+              ev.hora_inicio, ev.hora_fin,
+              ev.grupo_id, g.nombre AS grupo_nombre,
+              g.instructor_id,
+              u.nombre_completo AS instructor_nombre,
+              c.nombre AS curso_nombre,
+              l.nombre AS lugar_nombre, l.id AS lugar_id
+       FROM evento ev
+       JOIN grupo g ON ev.grupo_id = g.id
+       JOIN curso c ON g.curso_id  = c.id
+       JOIN instructor ins ON g.instructor_id = ins.id
+       JOIN usuario u ON ins.usuario_id = u.id
+       LEFT JOIN lugar l ON ev.lugar_id = l.id
+       ${clausulaWhere}
+       ORDER BY ev.fecha_inicio`,
+      params
+    );
+    res.json(filas);
+  } catch (e) {
+    handleError(res, e, 'listar eventos', 'Error al cargar eventos');
+  }
+}
+
+async function crear(req, res) {
+  const { grupo_id, titulo, fecha_inicio, fecha_fin, hora_inicio, hora_fin, lugar_id, observaciones } = req.body;
+  if (!grupo_id || !titulo || !fecha_inicio || !fecha_fin || !hora_inicio || !hora_fin) {
+    return res.status(400).json({ error: 'Faltan campos obligatorios' });
+  }
+  try {
+    const grupo = await grupoEnAlcance(req, grupo_id);
+    if (!grupo) return res.status(404).json({ error: 'Grupo no encontrado' });
+    const errLugar = await errorDeLugar(grupo.sede_id, lugar_id);
+    if (errLugar) return res.status(400).json({ error: errLugar });
+    const [resultado] = await pool.execute(
+      `INSERT INTO evento
+         (grupo_id, titulo, fecha_inicio, fecha_fin, hora_inicio, hora_fin, lugar_id, observaciones, created_by)
+       VALUES (?,?,?,?,?,?,?,?,?)`,
+      [grupo_id, titulo, fecha_inicio, fecha_fin, hora_inicio, hora_fin,
+       lugar_id ? Number(lugar_id) : null, observaciones || null, req.usuario.id]
+    );
+    res.status(201).json({ id: resultado.insertId, mensaje: 'Clase programada' });
+  } catch (e) {
+    const mensajePublico = e.message?.includes('hora_fin')
+      ? 'La hora de fin debe ser posterior a la de inicio'
+      : 'Error al programar clase';
+    handleError(res, e, 'crear evento', mensajePublico);
+  }
+}
+
+async function actualizar(req, res) {
+  const { titulo, fecha_inicio, fecha_fin, hora_inicio, hora_fin, lugar_id, observaciones } = req.body;
+  try {
+    const evento = await eventoEnAlcance(req, req.params.id);
+    if (!evento) return res.status(404).json({ error: 'Evento no encontrado' });
+    const errLugar = await errorDeLugar(evento.sede_id, lugar_id, evento.lugar_id);
+    if (errLugar) return res.status(400).json({ error: errLugar });
+    await pool.execute(
+      `UPDATE evento
+         SET titulo = ?, fecha_inicio = ?, fecha_fin = ?, hora_inicio = ?, hora_fin = ?,
+             lugar_id = ?, observaciones = ?
+       WHERE id = ?`,
+      [titulo, fecha_inicio, fecha_fin, hora_inicio, hora_fin,
+       lugar_id ? Number(lugar_id) : null, observaciones, req.params.id]
+    );
+    res.json({ mensaje: 'Evento actualizado' });
+  } catch (e) {
+    handleError(res, e, 'actualizar evento', 'Error al actualizar evento');
+  }
+}
+
+async function eliminar(req, res) {
+  try {
+    const evento = await eventoEnAlcance(req, req.params.id);
+    if (!evento) return res.status(404).json({ error: 'Evento no encontrado' });
+    await pool.execute('DELETE FROM evento WHERE id = ?', [evento.id]);
+    res.json({ mensaje: 'Evento eliminado' });
+  } catch (e) {
+    handleError(res, e, 'eliminar evento', 'Error al eliminar evento');
+  }
+}
+
+module.exports = { listar, crear, actualizar, eliminar };

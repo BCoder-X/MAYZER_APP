@@ -1,0 +1,105 @@
+.statPendiente {
+  color: var(--amber);
+  font-weight: 700;
+}
+.statPreAprobado {
+  color: var(--blue);
+  font-weight: 700;
+}
+
+.alertaSeleccion {
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.alertaCerrar {
+  margin-left: auto;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.barraAcciones {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-radius: var(--r-sm);
+  padding: 10px 16px;
+  margin-bottom: 12px;
+}
+.barraAccionesInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.barraAccionesCirculo {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.barraAccionesCount {
+  font-weight: 700;
+  font-size: 13px;
+}
+.barraAccionesEstado {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-left: 6px;
+}
+.barraAccionesBtns {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.totalRegistros {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.colCheck {
+  text-align: center;
+  width: 40px;
+}
+.checkBox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.checkPlaceholder {
+  display: inline-block;
+  width: 18px;
+}
+
+.nombreCompleto {
+  font-weight: 700;
+}
+
+.celdaDocumento {
+  color: var(--text-tertiary);
+  font-family: monospace;
+  font-size: 12px;
+}
+.docFaltante {
+  color: var(--danger);
+}
+
+.celdaSm {
+  font-size: 13px;
+}
+
+.sinGrupo {
+  color: var(--text-tertiary);
+  font-size: 12px;
+}

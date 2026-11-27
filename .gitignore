@@ -1,0 +1,40 @@
+# ── Dependencias ──────────────────────────────────────────
+node_modules/
+**/node_modules/
+
+# ── Variables de entorno — NUNCA compartir ────────────────
+.env
+
+# ── Builds ────────────────────────────────────────────────
+dist/
+build/
+
+# ── Logs ──────────────────────────────────────────────────
+*.log
+logs/
+npm-debug.log*
+
+# ── Uploads y archivos generados ──────────────────────────
+backend/uploads/
+backend/tmp/
+
+# ── Sistema operativo ─────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── IDEs ──────────────────────────────────────────────────
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+# BD
+database/datos_iniciales.sql
+# Archivos de entorno (cualquier variante)
+env
+.env.*
+!.env.example
+!backend/.env.example
+# Copias de seguridad / volcados
+*.sql.bak
+*.dump
+!.env.docker.example

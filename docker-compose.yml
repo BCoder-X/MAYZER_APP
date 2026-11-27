@@ -1,0 +1,109 @@
+# MAYZER — stack Docker para DOKPLOY (producción).
+# Diferencias con el compose de demostración:
+#   - Sin container_name (Dokploy gestiona los nombres; evita conflictos).
+#   - El frontend NO publica el puerto 80: lo enruta Traefik (pestaña Domains → servicio «frontend», puerto 80).
+#   - TRUST_PROXY=2: hay dos proxies delante de la API (Traefik → nginx). Con 1 todos los usuarios compartirían IP.
+#   - La base solo se inicializa con schema.sql; los catálogos se cargan con DOKPLOY.md (paso 5), sin datos de demo.
+# Los secretos se definen en la pestaña «Environment» de Dokploy (ver .env.docker.example y DOKPLOY.md).
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: mayzer_db
+      MYSQL_USER: mayzer_user
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+    volumes:
+      - mayzer_db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    # El puerto de MySQL no se publica: solo es accesible dentro de la red de Docker.
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TRUST_PROXY: 2
+      # production (por defecto) rechaza claves de ejemplo/demostración y cuentas de demo.
+      NODE_ENV: ${NODE_ENV:-production}
+      MAYZER_PERMITIR_DEMO: ${MAYZER_PERMITIR_DEMO:-false}
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: mayzer_user
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
+      DB_NAME: mayzer_db
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET (32+ caracteres aleatorios)}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Define ENCRYPTION_KEY (32+ caracteres; NO la cambies sin migrar los datos)}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASS: ${MAIL_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_SECURE: ${MAIL_SECURE:-false}
+      MAIL_MAX_INTENTOS: ${MAIL_MAX_INTENTOS:-3}
+      MAIL_RETRY_DELAY_MS: ${MAIL_RETRY_DELAY_MS:-1500}
+      MAIL_TLS_REJECT_UNAUTHORIZED: ${MAIL_TLS_REJECT_UNAUTHORIZED:-true}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+      PORT: 3001
+      BACKUP_DIR: /app/backups
+    volumes:
+      - mayzer_uploads:/app/uploads
+      - mayzer_backups:/app/backups     # el backend solo lista, solicita y entrega respaldos (los hace «backup»)
+      - ./database:/database:ro        # permite ejecutar db_init.js dentro del contenedor
+    # El backend NO se publica en el host: solo nginx (servicio «frontend») llega a él por la red de Docker.
+    # Con TRUST_PROXY activo, publicarlo permitiría falsear X-Forwarded-For y saltarse los límites de intentos.
+    expose:
+      - "3001"
+
+  # Servicio de respaldos: mysqldump + documentos subidos, cifrado y verificado (ver backup/backup.sh).
+  # Tiene la clave root de MySQL; el backend NO. La ventana «Respaldos» del Supervisor lo gobierna.
+  backup:
+    build:
+      context: ./backup
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TZ: ${BACKUP_TZ:-America/Bogota}
+      MYSQL_PWD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD}
+      DB_HOST: db
+      DB_NAME: mayzer_db
+      BACKUP_DIR: /backups
+      UPLOADS_DIR: /uploads
+      BACKUP_HORA: ${BACKUP_HORA:-02:00}
+      BACKUP_RETENCION_DIAS: ${BACKUP_RETENCION_DIAS:-14}
+      BACKUP_MINIMO: ${BACKUP_MINIMO:-3}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:?Define BACKUP_PASSPHRASE (cifra los respaldos; guárdala APARTE del servidor)}
+    volumes:
+      - mayzer_backups:/backups
+      - mayzer_uploads:/uploads:ro
+    tmpfs:
+      - /var/lib/mysql                 # la imagen base declara este volumen; no se usa aquí
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    expose:
+      - "80"
+
+volumes:
+  mayzer_db_data:
+  mayzer_uploads:
+  mayzer_backups:

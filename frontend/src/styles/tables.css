@@ -1,0 +1,73 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   Listados y tablas de MAYZER (components/common/ResponsiveTable.jsx)
+   - Escritorio: tabla completa.
+   - Tablet / pantallas medianas: scroll horizontal controlado dentro del contenedor, con
+     sombras laterales que indican que hay más contenido.
+   - Móvil (≤ 640 px): cada fila se convierte en una tarjeta con la etiqueta de cada columna.
+   ─────────────────────────────────────────────────────────────────────────── */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th { padding: 10px 14px; text-align: left; color: var(--text-tertiary); font-weight: 620; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--bg-subtle); }
+tbody td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; transition: background var(--dur-fast); }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr { transition: background var(--dur-fast) var(--ease); }
+tbody tr:hover td { background: #f6f6ff; }
+.td-actions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table thead th { padding: 10px 16px; text-align: left; font-size: 11px; font-weight: 640; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .06em; border-bottom: 2px solid var(--border); background: var(--bg-subtle); }
+.data-table thead th:first-child { border-radius: var(--r-xs) 0 0 0; }
+.data-table thead th:last-child { border-radius: 0 var(--r-xs) 0 0; }
+.data-table tbody td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.data-table tbody tr:last-child td { border-bottom: none; }
+.data-table tbody tr { transition: background var(--dur-fast) var(--ease); }
+.data-table tbody tr:hover td { background: #f6f6ff; }
+.data-table .col-actions { white-space: nowrap; }
+.data-table .col-actions .btn-ghost { opacity: .65; }
+.data-table .col-actions .btn-ghost:hover { opacity: 1; }
+
+.card > .data-table,
+.card table { border-radius: 0; }
+
+/* Contenedor con scroll horizontal controlado (con sombras indicadoras en los bordes) */
+.table-wrap,
+.ui-table-wrap {
+  width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+  background:
+    linear-gradient(to right, var(--surface) 30%, rgba(255,255,255,0)) left center / 28px 100% no-repeat local,
+    linear-gradient(to left,  var(--surface) 30%, rgba(255,255,255,0)) right center / 28px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%,    rgba(15,15,20,.16), rgba(15,15,20,0)) left center / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(15,15,20,.16), rgba(15,15,20,0)) right center / 10px 100% no-repeat scroll;
+}
+.ui-table-wrap > table { min-width: var(--ui-table-min, 640px); }
+
+@media (max-width: 640px) {
+  .ui-table-wrap.ui-table-scroll > table { min-width: var(--ui-table-min, 0); }
+
+  /* Modo tarjetas */
+  .ui-table-wrap.ui-table-stack { overflow-x: visible; background: none; padding: 10px; }
+  .ui-table-stack > table,
+  .ui-table-stack > table > tbody { display: block; min-width: 0; width: 100%; }
+  .ui-table-stack > table > thead {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0;      /* oculto visualmente, disponible para lectores */
+  }
+  .ui-table-stack > table > tbody > tr {
+    display: block; margin-bottom: 10px; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-xs);
+  }
+  .ui-table-stack > table > tbody > tr:last-child { margin-bottom: 0; }
+  .ui-table-stack > table > tbody > tr > td {
+    display: block; width: auto; min-width: 0; max-width: none; padding: 9px 14px;
+    border-bottom: 1px solid var(--border); white-space: normal; overflow-wrap: anywhere; text-align: left;
+  }
+  .ui-table-stack > table > tbody > tr > td:last-child { border-bottom: none; }
+  .ui-table-stack > table > tbody > tr > td::before {
+    content: attr(data-label); display: block; margin-bottom: 3px;
+    font-size: 10.5px; font-weight: 640; text-transform: uppercase; letter-spacing: .06em; color: var(--text-tertiary);
+  }
+  .ui-table-stack > table > tbody > tr > td[data-label=""]::before { display: none; }
+  .ui-table-stack > table > tbody > tr:hover > td { background: transparent; }
+  .ui-table-stack .td-actions { gap: 8px; }
+  .ui-table-stack .td-actions .btn,
+  .ui-table-stack td .btn { min-height: 34px; }
+}

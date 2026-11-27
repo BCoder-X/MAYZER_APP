@@ -1,0 +1,14 @@
+const express = require('express');
+const { autenticar, soloAdmin, adminOInstructor } = require('../middleware/auth.middleware');
+const ctrl = require('../controllers/curso.controller');
+
+const router = express.Router();
+router.use(autenticar, adminOInstructor);
+
+router.get('/',               ctrl.listar);
+router.post('/',              soloAdmin, ctrl.crear);
+router.put('/:id',            soloAdmin, ctrl.actualizar);
+router.delete('/:id',         soloAdmin, ctrl.desactivar);
+router.patch('/:id/activar',  soloAdmin, ctrl.activar);
+
+module.exports = router;

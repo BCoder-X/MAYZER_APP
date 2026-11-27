@@ -1,0 +1,76 @@
+/* Página de inicio pública. Usa los tokens y botones globales de MAYZER. */
+.page { min-height: 100vh; min-height: 100dvh; background: var(--surface); display: flex; flex-direction: column; overflow-x: clip; }
+.page main { flex: 1; }
+
+/* Barra superior (misma identidad que el formulario público) */
+.topbar { position: sticky; top: 0; z-index: 50; height: 58px; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; min-width: 0; }
+.logo { width: 36px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: rgba(255,103,25,.1); border: 1.5px solid rgba(255,103,25,.22); }
+.logo img { width: 26px; height: 26px; object-fit: contain; }
+.brandText { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.brandName { font-size: 16px; font-weight: 800; letter-spacing: .3px; color: var(--brand); }
+.brandSub  { font-size: 11px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panelLink { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; border: 1.5px solid var(--brand); background: var(--brand-light); color: var(--brand-text); font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.panelLink:hover { background: var(--brand-muted); }
+
+/* Hero */
+.hero { position: relative; padding: 72px 24px 64px; background: linear-gradient(160deg, var(--brand-light) 0%, var(--surface) 62%); overflow: hidden; }
+.hero::before { content: ""; position: absolute; width: 520px; height: 520px; top: -240px; right: -180px; background: radial-gradient(circle, rgba(255,103,25,.10), transparent 70%); pointer-events: none; }
+.heroInner { position: relative; max-width: 760px; margin: 0 auto; text-align: center; }
+.eyebrow { display: inline-block; padding: 5px 14px; border-radius: 99px; background: var(--brand-muted); color: var(--brand-text); font-size: 12px; font-weight: 650; letter-spacing: .02em; margin-bottom: 18px; }
+.hero h1 { font-size: clamp(28px, 5.2vw, 44px); line-height: 1.12; font-weight: 780; letter-spacing: -.03em; color: var(--text-primary); }
+.hero h1 span { color: var(--brand); }
+.lead { margin: 18px auto 0; max-width: 620px; font-size: 16px; line-height: 1.65; color: var(--text-secondary); }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 28px; }
+.ctas :global(.btn) { text-decoration: none; min-height: 44px; }
+.ctasCenter { margin-top: 22px; }
+.ctaHint { margin-top: 14px; font-size: 12.5px; color: var(--text-tertiary); }
+
+/* Secciones */
+.section { padding: 60px 24px; }
+.sectionAlt { background: var(--bg); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.container { max-width: 1040px; margin: 0 auto; }
+.h2 { font-size: clamp(21px, 3.2vw, 26px); font-weight: 740; letter-spacing: -.025em; text-align: center; }
+.sectionLead { margin: 8px auto 0; max-width: 560px; text-align: center; color: var(--text-secondary); font-size: 14px; }
+
+.grid { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+.grid4 { grid-template-columns: repeat(4, 1fr); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 22px; box-shadow: var(--shadow-xs); transition: box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.card:hover { box-shadow: var(--shadow); transform: translateY(-2px); border-color: var(--border2); }
+.cardIcon { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-sm); background: var(--brand-light); color: var(--brand); margin-bottom: 14px; }
+.card h3 { font-size: 14.5px; font-weight: 680; margin-bottom: 6px; }
+.card p  { font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
+
+/* Pasos */
+.steps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+.step { display: flex; gap: 14px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 20px; }
+.stepN { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 750; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-brand); }
+.step h3 { font-size: 14.5px; font-weight: 680; margin-bottom: 4px; }
+.step p  { font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
+
+/* Llamado final */
+.cta { padding: 56px 24px; text-align: center; background: linear-gradient(135deg, var(--brand-light), var(--surface) 70%); border-top: 1px solid rgba(255,103,25,.12); }
+.cta h2 { font-size: clamp(20px, 3vw, 24px); font-weight: 740; letter-spacing: -.02em; }
+.cta p  { margin-top: 6px; color: var(--text-secondary); }
+
+.footer { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: space-between; padding: 18px 32px; font-size: 12px; color: var(--text-tertiary); border-top: 1px solid var(--border); background: var(--surface); }
+
+/* Tableta */
+@media (max-width: 960px) {
+  .grid, .grid4 { grid-template-columns: repeat(2, 1fr); }
+  .steps { grid-template-columns: 1fr; }
+}
+/* Móvil */
+@media (max-width: 640px) {
+  .topbar { padding: 0 16px; }
+  .hero { padding: 44px 18px 40px; }
+  .lead { font-size: 14.5px; }
+  .section { padding: 40px 18px; }
+  .cta { padding: 40px 18px; }
+  .grid, .grid4 { grid-template-columns: 1fr; gap: 12px; }
+  .ctas { flex-direction: column; align-items: stretch; }
+  .footer { padding: 16px; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card, .card:hover { transition: none; transform: none; }
+}

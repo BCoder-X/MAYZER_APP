@@ -1,0 +1,130 @@
+.barChartEmpty {
+  color: var(--text-tertiary);
+  font-size: 13px;
+  padding: 8px 0;
+}
+.barChartWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.barChartRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.barChartLabel {
+  width: 160px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+.barChartTrack {
+  flex: 1;
+  background: var(--bg);
+  border-radius: 6px;
+  height: 20px;
+  overflow: hidden;
+}
+.barChartFill {
+  height: 100%;
+  border-radius: 6px;
+  min-width: 6px;
+  transition: width 0.5s ease;
+}
+.barChartVal {
+  width: 32px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.subtituloPeriodo {
+  color: var(--text-tertiary);
+  font-size: 13px;
+  margin-top: 4px;
+}
+.subtituloPeriodo strong {
+  color: var(--text-secondary);
+  font-weight: 650;
+}
+
+
+.kpiIconWrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.kpiIconCircle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.thRight {
+  text-align: right;
+}
+.tdRight {
+  text-align: right;
+  font-weight: 700;
+}
+.tdRightMuted {
+  text-align: right;
+  color: var(--text-tertiary);
+}
+
+.filaTotal {
+  font-weight: 700;
+  background: var(--brand-muted);
+}
+.filaTotalTd {
+  text-align: right;
+}
+
+
+.filtersBar { margin-bottom: 24px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }
+.atajos { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--border2); background: transparent; color: var(--text-secondary); border-radius: 99px; padding: 6px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.chip:hover { background: var(--bg); }
+.chipActivo { background: var(--brand); border-color: var(--brand); color: #fff; }
+.chipActivo:hover { background: var(--brand); }
+
+.exportarWrap { position: relative; }
+.exportarPanel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: 340px; max-width: calc(100vw - 32px);
+  background: var(--surface, #fff); border: 1px solid var(--border2); border-radius: var(--r); box-shadow: var(--shadow-lg, 0 12px 32px rgba(0,0,0,.14)); padding: 10px; }
+.exportarTitulo { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text-tertiary); padding: 4px 6px 8px; }
+.exportarFila { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 6px; border-top: 1px solid var(--border); }
+.exportarNombre { font-size: 13px; font-weight: 650; }
+.exportarDesc { font-size: 11.5px; color: var(--text-tertiary); }
+.exportarBotones { display: flex; gap: 6px; flex-shrink: 0; }
+.exportarZip { width: 100%; margin-top: 6px; border-top: 1px solid var(--border); border-radius: 0 0 var(--r-xs) var(--r-xs); padding-top: 10px; }
+
+.kpiGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.variacion { font-size: 12px; font-weight: 700; margin-top: 2px; }
+.variacion_sube { color: var(--green); }
+.variacion_baja { color: var(--red); }
+.variacion_igual { color: var(--text-tertiary); }
+.variacionEtiqueta { font-weight: 500; color: var(--text-tertiary); }
+
+.dosColumnas { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; }
+.pestanas { display: flex; gap: 4px; }
+.pestana { display: inline-flex; align-items: center; gap: 6px; border: none; background: transparent; padding: 6px 10px; border-radius: var(--r-xs);
+  font-size: 13px; font-weight: 600; color: var(--text-tertiary); cursor: pointer; }
+.pestana:hover { background: var(--bg); }
+.pestanaActiva { color: var(--text); background: var(--bg); box-shadow: inset 0 -2px 0 var(--brand); }
+.segmento { display: inline-flex; border: 1px solid var(--border2); border-radius: 99px; overflow: hidden; }
+.segmentoBtn { border: none; background: transparent; padding: 4px 12px; font-size: 12px; color: var(--text-secondary); cursor: pointer; text-transform: capitalize; }
+.segmentoActivo { background: var(--brand-light); color: var(--brand-text); font-weight: 700; }
+.recargando { opacity: .55; transition: opacity .15s; pointer-events: none; }
+
+@media (max-width: 900px) { .dosColumnas { grid-template-columns: 1fr; } }

@@ -1,0 +1,15 @@
+.salud { margin-bottom: 20px; padding: 14px 16px; font-size: 13.5px; }
+.saludTitulo { font-weight: 700; font-size: 14.5px; margin-bottom: 2px; }
+.mensajes { margin: 6px 0 0; padding-left: 18px; }
+.infoGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+.infoLabel { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text-tertiary); }
+.infoValor { font-size: 20px; font-weight: 740; margin-top: 6px; letter-spacing: -.02em; }
+.infoSub { font-size: 12px; color: var(--text-tertiary); margin-top: 4px; min-height: 16px; }
+.cardTabla { padding: 0; overflow: hidden; }
+.vacio { padding: 40px; text-align: center; color: var(--text-tertiary); }
+.nota { margin-top: 20px; background: var(--brand-light); border: 1px solid var(--brand-muted); }
+.nota ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--brand-text); }
+.nota li + li { margin-top: 4px; }
+.modalTexto { font-size: 13px; color: var(--text-secondary); margin: 0 0 14px; }
+@media (max-width: 1100px) { .infoGrid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px)  { .infoGrid { grid-template-columns: 1fr; } }

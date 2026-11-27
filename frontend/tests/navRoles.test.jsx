@@ -1,0 +1,29 @@
+import { describe, it, expect } from 'vitest';
+import { NAV_ADMIN, NAV_INSTRUCTOR, NAV_SUPERVISOR } from '../src/components/layout/navConfig.js';
+
+const rutas = (nav) => nav.flatMap(g => g.items.map(i => i.to));
+
+describe('Navegación por rol', () => {
+  it('SUPERVISOR: inicio, administradores, países y ciudades, y respaldos', () => {
+    expect(rutas(NAV_SUPERVISOR)).toEqual(['/inicio', '/administradores', '/ubicaciones', '/respaldos']);
+    expect(JSON.stringify(NAV_SUPERVISOR)).not.toMatch(/lectura/i);
+  });
+  it('ADMIN: conserva sus módulos y no gestiona administradores', () => {
+    const r = rutas(NAV_ADMIN);
+    expect(r).not.toContain('/administradores');
+    expect(r).toEqual(expect.arrayContaining(['/solicitudes', '/aspirantes', '/grupos', '/cursos', '/instructores', '/calendario', '/reportes', '/empresas', '/acerca-de']));
+  });
+  it('«Países y ciudades» es del supervisor: el administrador y el instructor no lo ven', () => {
+    expect(rutas(NAV_SUPERVISOR)).toContain('/ubicaciones');
+    expect(rutas(NAV_ADMIN)).not.toContain('/ubicaciones');
+    expect(rutas(NAV_INSTRUCTOR)).not.toContain('/ubicaciones');
+  });
+  it('«Acerca de» solo aparece en la navbar del administrador', () => {
+    expect(rutas(NAV_ADMIN)).toContain('/acerca-de');
+    expect(rutas(NAV_INSTRUCTOR)).not.toContain('/acerca-de');
+    expect(rutas(NAV_SUPERVISOR)).not.toContain('/acerca-de');
+  });
+  it('INSTRUCTOR: sin cambios y sin gestión de administradores', () => {
+    expect(rutas(NAV_INSTRUCTOR)).toEqual(['/inicio', '/calendario', '/grupos']);
+  });
+});

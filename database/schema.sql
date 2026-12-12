@@ -75,6 +75,33 @@ CREATE TABLE IF NOT EXISTS correo_tipo (
 -- ── Usuarios y autenticación ─────────────────────────────────────────────
 
 -- ─────────────────────────────────────────────
+-- COMPAÑÍA (modelo comercial 2.x · B2C + B2B)
+-- ─────────────────────────────────────────────
+-- Cliente que contrata MAYZER. Una compañía agrupa una o varias CUENTAS INSTITUCIONALES, y cada
+-- cuenta institucional ES una `sede` (la sede ya era el ámbito de aislamiento de usuarios, cursos,
+-- lugares, solicitudes y grupos). NO es `empresa`: esa tabla sigue siendo la entidad externa que
+-- solicita un curso.
+--  · tipo PROFESIONAL (B2C): una única cuenta, plan PROFESIONAL (límites de instructores y cursos).
+--  · tipo EMPRESARIAL (B2B): plan INSTITUCIONAL (1 cuenta), EMPRESARIAL (5), EMPRESARIAL_PLUS (10) o
+--    CORPORATIVO (20). Los límites y precios de referencia viven en backend/src/config/planes.js.
+-- No hay cobro automático: el plan es el registro comercial de lo contratado.
+CREATE TABLE IF NOT EXISTS compania (
+  id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nombre              VARCHAR(150) NOT NULL,
+  tipo                ENUM('PROFESIONAL','EMPRESARIAL') NOT NULL DEFAULT 'EMPRESARIAL',
+  plan                ENUM('PROFESIONAL','INSTITUCIONAL','EMPRESARIAL','EMPRESARIAL_PLUS','CORPORATIVO') NOT NULL DEFAULT 'INSTITUCIONAL',
+  cuentas_contratadas SMALLINT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Cuentas institucionales (sedes) que el plan permite vincular',
+  activo              BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT chk_compania_tipo_plan CHECK (
+    (tipo = 'PROFESIONAL' AND plan = 'PROFESIONAL' AND cuentas_contratadas = 1)
+    OR (tipo = 'EMPRESARIAL' AND plan <> 'PROFESIONAL' AND cuentas_contratadas >= 1)),
+  INDEX idx_compania_nombre (nombre),
+  INDEX idx_compania_tipo_activo (tipo, activo)
+) ENGINE=InnoDB COMMENT='Clientes de MAYZER (B2C profesional o B2B empresarial); agrupa cuentas institucionales (sedes)';
+
+-- ─────────────────────────────────────────────
 -- SEDE (multisede)
 -- ─────────────────────────────────────────────
 -- Una ciudad puede tener varias sedes. La sede es el ámbito de aislamiento de
@@ -82,6 +109,7 @@ CREATE TABLE IF NOT EXISTS correo_tipo (
 -- sigue siendo la entidad externa que solicita el servicio.
 CREATE TABLE IF NOT EXISTS sede (
   id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  compania_id INT UNSIGNED NOT NULL COMMENT 'Compañía contratante; la sede es una de sus cuentas institucionales',
   ciudad_id  INT UNSIGNED NOT NULL,
   nombre     VARCHAR(150) NOT NULL,
   direccion  VARCHAR(200) NULL,
@@ -91,8 +119,10 @@ CREATE TABLE IF NOT EXISTS sede (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (ciudad_id) REFERENCES ciudad(id),
+  CONSTRAINT fk_sede_compania FOREIGN KEY (compania_id) REFERENCES compania(id),
   UNIQUE KEY uq_sede_ciudad_nombre (ciudad_id, nombre),
-  INDEX idx_sede_ciudad_activo (ciudad_id, activo)
+  INDEX idx_sede_ciudad_activo (ciudad_id, activo),
+  INDEX idx_sede_compania (compania_id)
 ) ENGINE=InnoDB COMMENT='Sedes donde opera MAYZER; cada sede pertenece a una ciudad';
 
 CREATE TABLE IF NOT EXISTS usuario (
@@ -102,7 +132,8 @@ CREATE TABLE IF NOT EXISTS usuario (
   email             VARCHAR(150) NOT NULL UNIQUE,
   contrasena_hash   VARCHAR(255) NOT NULL,
   rol_id            TINYINT UNSIGNED NOT NULL,
-  sede_id           INT UNSIGNED NULL COMMENT 'NULL solo para SUPERVISOR (alcance global)',
+  sede_id           INT UNSIGNED NULL COMMENT 'NULL para SUPERVISOR (alcance global) y GERENTE (alcance de compañía)',
+  compania_id       INT UNSIGNED NULL COMMENT 'Solo para GERENTE (rol 4): compañía que supervisa. NULL en los demás roles',
   activo            BOOLEAN NOT NULL DEFAULT TRUE,
   ultimo_login      DATETIME NULL,
   created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -110,9 +141,15 @@ CREATE TABLE IF NOT EXISTS usuario (
   -- Un administrador (rol 1) por sede: la columna vale sede_id solo para ADMIN y es UNIQUE.
   admin_sede_id     INT UNSIGNED GENERATED ALWAYS AS (CASE WHEN rol_id = 1 THEN sede_id END) STORED,
   UNIQUE KEY uq_usuario_admin_sede (admin_sede_id),
+  -- Un gerente empresarial (rol 4) por compañía.
+  gerente_compania_id INT UNSIGNED GENERATED ALWAYS AS (CASE WHEN rol_id = 4 THEN compania_id END) STORED,
+  UNIQUE KEY uq_usuario_gerente_compania (gerente_compania_id),
   FOREIGN KEY (rol_id)  REFERENCES rol(id),
   FOREIGN KEY (sede_id) REFERENCES sede(id),
-  CONSTRAINT chk_usuario_sede CHECK (sede_id IS NOT NULL OR rol_id = 3),
+  CONSTRAINT fk_usuario_compania FOREIGN KEY (compania_id) REFERENCES compania(id),
+  -- ADMIN/INSTRUCTOR: sede obligatoria. SUPERVISOR (3) y GERENTE (4): sin sede. GERENTE: compañía obligatoria.
+  CONSTRAINT chk_usuario_sede CHECK (sede_id IS NOT NULL OR rol_id IN (3, 4)),
+  CONSTRAINT chk_usuario_gerente CHECK ((rol_id = 4 AND compania_id IS NOT NULL AND sede_id IS NULL) OR (rol_id <> 4 AND compania_id IS NULL)),
   INDEX idx_usuario_rol (rol_id),
   INDEX idx_usuario_sede_rol (sede_id, rol_id)
 ) ENGINE=InnoDB COMMENT='Cuentas de acceso al panel de administración';
@@ -438,6 +475,30 @@ CREATE TABLE IF NOT EXISTS auditoria_log (
   INDEX idx_auditoria_usuario  (usuario_id),
   INDEX idx_auditoria_created  (created_at)
 ) ENGINE=InnoDB COMMENT='Log de auditoría de cambios sobre entidades clave';
+-- ── Contacto comercial y soporte (formularios públicos de la web) ───────────
+-- Solicitudes enviadas desde /contacto. Se guardan aquí y las atiende el SUPERVISOR; el correo y el
+-- teléfono se cifran igual que los datos de los aspirantes. Comercial y soporte comparten tabla pero
+-- se separan por `tipo` y nunca se mezclan en la bandeja.
+CREATE TABLE IF NOT EXISTS contacto_solicitud (
+  id                    BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  tipo                  ENUM('COMERCIAL','SOPORTE') NOT NULL,
+  nombre                VARCHAR(150)    NOT NULL,
+  organizacion          VARCHAR(150)    NULL COMMENT 'Empresa o institución (comercial)',
+  email                 VARBINARY(512)  NOT NULL COMMENT 'Cifrado',
+  telefono              VARBINARY(512)  NULL     COMMENT 'Cifrado',
+  tipo_cliente          ENUM('PROFESIONAL','EMPRESARIAL') NOT NULL,
+  cuentas_requeridas    SMALLINT UNSIGNED NULL COMMENT 'Solo comercial',
+  categoria             VARCHAR(60)     NOT NULL COMMENT 'Motivo de contacto (comercial) o categoría del problema (soporte)',
+  mensaje               TEXT            NOT NULL,
+  informacion_adicional TEXT            NULL COMMENT 'Solo soporte: datos para identificar el incidente',
+  estado                ENUM('NUEVA','EN_GESTION','CERRADA') NOT NULL DEFAULT 'NUEVA',
+  atendido_por          BIGINT UNSIGNED NULL,
+  created_at            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (atendido_por) REFERENCES usuario(id) ON DELETE SET NULL,
+  INDEX idx_contacto_tipo_estado (tipo, estado, created_at)
+) ENGINE=InnoDB COMMENT='Solicitudes de contacto comercial y de soporte enviadas desde la web pública';
+
 -- ─────────────────────────────────────────────
 -- Salvaguardas de integridad multisede (defensa en profundidad)
 -- ─────────────────────────────────────────────

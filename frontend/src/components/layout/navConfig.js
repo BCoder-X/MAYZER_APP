@@ -30,10 +30,18 @@ export const NAV_INSTRUCTOR = [
   ]},
 ];
 
+export const NAV_GERENTE = [
+  { group: 'SUPERVISIÓN', items: [
+    { to: '/inicio', icon: 'building', label: 'Mi compañía' },
+  ]},
+];
+
 export const NAV_SUPERVISOR = [
   { group: 'PANEL', items: [
     { to: '/inicio',          icon: 'home',   label: 'Inicio' },
+    { to: '/companias',       icon: 'building', label: 'Compañías' },
     { to: '/administradores', icon: 'shield', label: 'Administradores' },
+    { to: '/contactos',       icon: 'send',   label: 'Contactos' },
     { to: '/ubicaciones',     icon: 'globe',  label: 'Países y ciudades' },
     { to: '/respaldos',       icon: 'database', label: 'Respaldos' },
   ]},
@@ -50,6 +58,8 @@ export const PAGE_TITLES = {
   '/reportes':        { title: 'Reportes',         sub: 'Estadísticas y exportaciones' },
   '/empresas':        { title: 'Empresas',         sub: 'Directorio de entidades registradas' },
   '/ubicaciones':     { title: 'Países y ciudades', sub: 'Listados de países y ciudades' },
+  '/companias':       { title: 'Compañías',        sub: 'Clientes, planes y cuentas institucionales' },
+  '/contactos':       { title: 'Contactos',        sub: 'Solicitudes comerciales y de soporte' },
   '/administradores': { title: 'Administradores',  sub: 'Gestión de cuentas de administrador' },
   '/respaldos':       { title: 'Respaldos',        sub: 'Copias de seguridad de la base de datos' },
   '/acerca-de':       { title: 'Acerca de',        sub: 'Información general y legal' },

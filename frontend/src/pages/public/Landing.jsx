@@ -1,173 +1,145 @@
 /**
  * pages/public/Landing.jsx
- * Responsabilidad : Página de inicio pública (ruta «/»). Presenta MAYZER y dirige al
- *                   login existente (/login) y al formulario público existente (/solicitud).
- * No consulta la API ni modifica ningún flujo existente.
+ * Responsabilidad : Página de bienvenida comercial (ruta «/»). Presenta MAYZER, sus funcionalidades
+ *                   REALES, ventajas y planes (leídos del backend), y dirige a planes, contacto comercial,
+ *                   login y al formulario público existente (/solicitud). No anuncia nada que no exista.
  */
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../../hooks/useAuth.jsx';
 import Icon from '../../components/common/Icon.jsx';
-import { NOMBRE_APP, LEMA_APP, VERSION_APP } from '../../config/acercaDe.js';
-import styles from './Landing.module.css';
+import Planes from '../../components/public/Planes.jsx';
+import { NOMBRE_APP, LEMA_APP } from '../../config/acercaDe.js';
+import styles from '../../components/public/Publico.module.css';
 
-const FUNCIONALIDADES = [
-  { icon: 'send',      titulo: 'Solicitud en línea',
-    texto: 'Empresas, grupos SENA y personas independientes solicitan un curso desde un formulario público, sin crear cuenta.' },
-  { icon: 'clipboard', titulo: 'Solicitudes y aspirantes',
-    texto: 'El equipo administrador revisa cada solicitud, valida a los aspirantes y los asigna a un grupo de formación.' },
-  { icon: 'users',     titulo: 'Grupos y cursos',
-    texto: 'Catálogo de cursos y grupos organizados por sede, con seguimiento de cupos y estado.' },
-  { icon: 'teacher',   titulo: 'Instructores',
-    texto: 'Gestión del equipo de instructores y de su carga de horas.' },
-  { icon: 'calendar',  titulo: 'Calendario de clases',
-    texto: 'Programación de clases con lugares por sede, visible para administradores e instructores.' },
-  { icon: 'chart',     titulo: 'Reportes',
-    texto: 'Estadísticas y exportación de información en PDF y Excel.' },
+const FUNCIONES = [
+  { icon: 'book',      titulo: 'Gestión de cursos',
+    texto: 'Catálogo de cursos por cuenta, con intensidad horaria y estado, y grupos con seguimiento de cupos.' },
+  { icon: 'teacher',   titulo: 'Gestión de instructores',
+    texto: 'Alta y seguimiento del equipo de instructores y de su carga de horas.' },
+  { icon: 'users',     titulo: 'Estudiantes y aspirantes',
+    texto: 'Revisión de aspirantes, aprobación, asignación a grupos e inscripciones, con datos sensibles cifrados.' },
+  { icon: 'clipboard', titulo: 'Solicitudes de formación',
+    texto: 'Empresas y personas solicitan un curso desde un formulario público, sin crear cuenta, y la cuenta lo gestiona.' },
+  { icon: 'building',  titulo: 'Administración institucional',
+    texto: 'Cada sede es una cuenta independiente con su propio administrador, sus lugares y su calendario de clases.' },
+  { icon: 'shield',    titulo: 'Roles y permisos',
+    texto: 'Gerente empresarial, administrador, instructor y supervisor: cada uno ve y hace solo lo que le corresponde.' },
+  { icon: 'chart',     titulo: 'Reportes y estadísticas',
+    texto: 'Indicadores por cuenta y exportación de información en PDF y Excel.' },
+  { icon: 'eye',       titulo: 'Supervisión empresarial',
+    texto: 'El gerente de una compañía consulta todas sus cuentas institucionales en una vista consolidada de solo lectura.' },
 ];
 
-const PASOS = [
-  { n: '1', titulo: 'Solicita',           texto: 'Completa el formulario público con los datos de la entidad y de los aspirantes.' },
-  { n: '2', titulo: 'Revisión y asignación', texto: 'El administrador de la sede revisa la solicitud y asigna a los aspirantes.' },
-  { n: '3', titulo: 'Programación y seguimiento', texto: 'Se programan las clases con un instructor y se hace seguimiento del grupo.' },
-];
-
-const BENEFICIOS = [
-  { icon: 'building', titulo: 'Multisede',
-    texto: 'Cada sede gestiona su propia información, con alcance limitado a su sede.' },
-  { icon: 'shield',   titulo: 'Acceso por rol',
-    texto: 'Administrador, instructor y supervisor ven únicamente lo que les corresponde.' },
-  { icon: 'lock',     titulo: 'Datos protegidos',
-    texto: 'Contraseñas con hash y datos sensibles cifrados en la base de datos.' },
-  { icon: 'file-text', titulo: 'Información centralizada',
-    texto: 'Solicitudes, grupos, instructores y calendario en un solo lugar.' },
+const VENTAJAS = [
+  { icon: 'database',   titulo: 'Información centralizada', texto: 'Cursos, instructores, aspirantes y solicitudes en un solo lugar, en vez de hojas de cálculo y correos dispersos.' },
+  { icon: 'clipboard', titulo: 'Procesos organizados', texto: 'Un flujo claro desde la solicitud hasta la programación y el seguimiento del grupo.' },
+  { icon: 'building', titulo: 'Varias cuentas, una compañía', texto: 'Una organización puede contratar varias cuentas institucionales y administrarlas bajo una misma compañía.' },
+  { icon: 'shield',   titulo: 'Control de acceso por roles', texto: 'Los permisos se aplican en el servidor, no solo en la pantalla.' },
+  { icon: 'lock',     titulo: 'Independencia entre instituciones', texto: 'Los datos de una cuenta no se mezclan con los de otra, y no hay acceso entre compañías.' },
+  { icon: 'eye',      titulo: 'Supervisión sin interferir', texto: 'La gerencia ve el estado de cada cuenta sin modificar la operación interna de las sedes.' },
 ];
 
 export default function Landing() {
-  const { usuario } = useAuth();
+  useEffect(() => {
+    document.title = `${NOMBRE_APP} – ${LEMA_APP}`;
+  }, []);
 
   return (
-    <div className={styles.page}>
-      <header className={styles.topbar}>
-        <Link to="/" className={styles.brand} aria-label={`${NOMBRE_APP} — inicio`}>
-          <span className={styles.logo}><img src="/ICON_MAYZER_128.png" alt="" /></span>
-          <span className={styles.brandText}>
-            <span className={styles.brandName}>{NOMBRE_APP}</span>
-            <span className={styles.brandSub}>{LEMA_APP}</span>
-          </span>
-        </Link>
-        {usuario && (
-          <Link to="/inicio" className={styles.panelLink}>
-            <Icon name="home" size={14} /> Ir a mi panel
-          </Link>
-        )}
-      </header>
-
-      <main>
-        {/* ── Hero ─────────────────────────────────────────────── */}
-        <section className={styles.hero} aria-labelledby="hero-titulo">
-          <div className={styles.heroInner}>
-            <span className={styles.eyebrow}>Plataforma de gestión de cursos</span>
-            <h1 id="hero-titulo">
-              Gestiona tus cursos de principio a fin, <span>en un solo lugar</span>
-            </h1>
-            <p className={styles.lead}>
-              {NOMBRE_APP} reúne en una sola aplicación la solicitud de cursos, la revisión de
-              aspirantes, la conformación de grupos, la asignación de instructores y la
-              programación de clases, para varias sedes.
+    <>
+      <section className={styles.hero} aria-labelledby="hero-titulo">
+        <div className={styles.heroGrid}>
+          <div>
+            <span className={styles.eslogan}><i aria-hidden="true" />{LEMA_APP}</span>
+            <h1 id="hero-titulo" className={styles.heroTitulo}>Toda la formación de tu organización, <em>en una sola plataforma</em></h1>
+            <p className={styles.heroTexto}>
+              {NOMBRE_APP} centraliza cursos, instructores, aspirantes y procesos administrativos. Para profesionales independientes y para empresas e instituciones con varias sedes.
             </p>
-            <div className={styles.ctas}>
-              <Link to="/login" className="btn btn-primary btn-lg">
-                <Icon name="log-in" size={15} /> Iniciar sesión
-              </Link>
-              <Link to="/solicitud" className="btn btn-outline btn-lg">
-                <Icon name="file-text" size={15} /> Solicitar curso
-              </Link>
+            <div className={styles.heroAcciones}>
+              <a href="#plataforma" className={`${styles.btn} ${styles.btnPrimario}`}>Conocer la plataforma <Icon name="chevron-right" size={16} /></a>
+              <a href="#planes" className={`${styles.btn} ${styles.btnContorno}`}>Ver planes y precios</a>
             </div>
-            <p className={styles.ctaHint}>
-              ¿Necesitas un curso? No hace falta cuenta: usa «Solicitar curso».
-            </p>
+            <p className={styles.heroNota}>¿Buscas un curso? <Link to="/solicitud">Solicítalo aquí</Link> · ¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link></p>
           </div>
-        </section>
 
-        {/* ── Funcionalidades ──────────────────────────────────── */}
-        <section className={styles.section} aria-labelledby="func-titulo">
-          <div className={styles.container}>
-            <h2 id="func-titulo" className={styles.h2}>Qué puedes hacer con {NOMBRE_APP}</h2>
-            <p className={styles.sectionLead}>
-              Las herramientas que cubren el recorrido completo de un curso.
-            </p>
-            <ul className={styles.grid}>
-              {FUNCIONALIDADES.map(f => (
-                <li key={f.titulo} className={styles.card}>
-                  <span className={styles.cardIcon}><Icon name={f.icon} size={20} /></span>
-                  <h3>{f.titulo}</h3>
-                  <p>{f.texto}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* ── Cómo funciona ────────────────────────────────────── */}
-        <section className={`${styles.section} ${styles.sectionAlt}`} aria-labelledby="pasos-titulo">
-          <div className={styles.container}>
-            <h2 id="pasos-titulo" className={styles.h2}>Cómo funciona</h2>
-            <ol className={styles.steps}>
-              {PASOS.map(p => (
-                <li key={p.n} className={styles.step}>
-                  <span className={styles.stepN}>{p.n}</span>
-                  <div>
-                    <h3>{p.titulo}</h3>
-                    <p>{p.texto}</p>
+          <figure className={styles.modelo} aria-label="Cómo se organiza una compañía en MAYZER" style={{ margin: 0 }}>
+            <div className={styles.modeloCab}>
+              <div className={styles.modeloEmpresa}>
+                <span className={styles.modeloIcono}><Icon name="building" size={18} /></span>
+                <div><div className={styles.modeloEtiqueta}>Compañía</div>Tu organización</div>
+              </div>
+              <span className={styles.modeloGerente}>Gerente · vista de solo lectura</span>
+            </div>
+            <div className={styles.modeloCuentas}>
+              {['Cuenta institucional A', 'Cuenta institucional B', 'Cuenta institucional C'].map(n => (
+                <div key={n} className={styles.cuenta}>
+                  <strong>{n}</strong>
+                  <span>Administrador propio</span>
+                  <div className={styles.cuentaEtiquetas}>
+                    <span className={styles.chip}>Cursos</span><span className={styles.chip}>Instructores</span><span className={styles.chip}>Aspirantes</span>
                   </div>
-                </li>
+                </div>
               ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* ── Beneficios ───────────────────────────────────────── */}
-        <section className={styles.section} aria-labelledby="ben-titulo">
-          <div className={styles.container}>
-            <h2 id="ben-titulo" className={styles.h2}>Beneficios</h2>
-            <ul className={`${styles.grid} ${styles.grid4}`}>
-              {BENEFICIOS.map(b => (
-                <li key={b.titulo} className={styles.card}>
-                  <span className={styles.cardIcon}><Icon name={b.icon} size={20} /></span>
-                  <h3>{b.titulo}</h3>
-                  <p>{b.texto}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        {/* ── Llamado final ────────────────────────────────────── */}
-        <section className={styles.cta} aria-labelledby="cta-titulo">
-          <div className={styles.container}>
-            <h2 id="cta-titulo">¿Listo para empezar?</h2>
-            <p>Ingresa con tu usuario o envía tu solicitud de curso.</p>
-            <div className={`${styles.ctas} ${styles.ctasCenter}`}>
-              <Link to="/login" className="btn btn-primary btn-lg">
-                <Icon name="log-in" size={15} /> Iniciar sesión
-              </Link>
-              <Link to="/solicitud" className="btn btn-outline btn-lg">
-                <Icon name="file-text" size={15} /> Solicitar curso
-              </Link>
             </div>
-          </div>
-        </section>
-      </main>
+            <figcaption className={styles.modeloPie}>Cada cuenta se administra de forma independiente; la gerencia las consulta todas sin mezclar su información.</figcaption>
+          </figure>
+        </div>
+      </section>
 
-      <footer className={styles.footer}>
-        <span>{NOMBRE_APP} · {LEMA_APP}</span>
-        <nav aria-label="Información legal y ayuda" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px' }}>
-          <Link to="/ayuda">Ayuda y contacto</Link>
-          <Link to="/ayuda#privacidad">Política de privacidad</Link>
-          <Link to="/ayuda#condiciones">Condiciones de uso</Link>
-        </nav>
-        <span>Versión {VERSION_APP}</span>
-      </footer>
-    </div>
+      <section id="plataforma" className={`${styles.seccion}`} aria-labelledby="que-es">
+        <div className={`${styles.contenedor} ${styles.dosCol}`}>
+          <div>
+            <span className={styles.sobretitulo}>¿Qué es {NOMBRE_APP}?</span>
+            <h2 id="que-es" className={styles.h2}>Menos trabajo administrativo, más tiempo para formar</h2>
+          </div>
+          <div className={styles.parrafos}>
+            <p>Gestionar cursos suele significar hojas de cálculo, correos y listados que cada persona mantiene por su lado. {NOMBRE_APP} reemplaza esa dispersión con una plataforma donde la información de formación vive en un solo lugar y cada rol accede solo a lo que necesita.</p>
+            <p>Está pensada para <strong>profesionales independientes</strong> que dictan cursos y para <strong>empresas e instituciones</strong> que forman a muchas personas en varias sedes y necesitan ordenar solicitudes, aspirantes, grupos e instructores.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="caracteristicas" className={`${styles.seccion} ${styles.seccionAlt}`} aria-labelledby="caracteristicas-titulo">
+        <div className={styles.contenedor}>
+          <span className={styles.sobretitulo}>Características</span>
+          <h2 id="caracteristicas-titulo" className={styles.h2}>Lo que ya puedes hacer con {NOMBRE_APP}</h2>
+          <p className={styles.lead}>Funcionalidades disponibles hoy en la plataforma, según el plan y el rol de cada usuario.</p>
+          <div className={styles.funciones}>
+            {FUNCIONES.map(f => (
+              <article key={f.titulo} className={styles.funcion}>
+                <span className={styles.icono}><Icon name={f.icon} size={19} /></span>
+                <h3>{f.titulo}</h3>
+                <p>{f.texto}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="ventajas" className={styles.seccion} aria-labelledby="ventajas-titulo">
+        <div className={styles.contenedor}>
+          <span className={styles.sobretitulo}>Ventajas</span>
+          <h2 id="ventajas-titulo" className={styles.h2}>Orden, control y visibilidad</h2>
+          <div className={styles.ventajas}>
+            {VENTAJAS.map(v => (
+              <article key={v.titulo} className={styles.ventaja}>
+                <span className={styles.icono}><Icon name={v.icon} size={19} /></span>
+                <div><h3>{v.titulo}</h3><p>{v.texto}</p></div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className={styles.seccionAlt} style={{ borderBottom: '1px solid var(--border)' }}><Planes /></div>
+
+      <section className={styles.cta} aria-labelledby="cta-titulo">
+        <h2 id="cta-titulo" className={styles.h2}>Conoce {NOMBRE_APP} con nuestro equipo</h2>
+        <p className={styles.lead}>Cuéntanos cómo gestionas hoy tus cursos y te mostramos cómo se vería en la plataforma.</p>
+        <div className={styles.ctaAcciones}>
+          <Link to="/contacto?tipo=comercial&motivo=DEMOSTRACION#formulario" className={`${styles.btn} ${styles.btnPrimario}`}>Solicitar una demostración</Link>
+          <Link to="/contacto?tipo=comercial&motivo=INFORMACION#formulario" className={`${styles.btn} ${styles.btnContorno}`}>Solicitar información</Link>
+        </div>
+      </section>
+    </>
   );
 }

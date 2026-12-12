@@ -70,6 +70,7 @@ export const ROL = {
   ADMIN:        1,
   INSTRUCTOR:   2,
   SUPERVISOR: 3,
+  GERENTE:    4,   // gerente empresarial: supervisa (solo lectura) las cuentas de su compañía
 };
 
 

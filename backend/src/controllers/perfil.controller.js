@@ -3,6 +3,7 @@ const { pool, CAT }          = require('../config/db');
 const { handleError }        = require('../utils/response.utils');
 const { registrarAuditoria } = require('../middleware/audit.middleware');
 const { firmarAccessToken, emitirRefreshToken } = require('../utils/sesion.utils');
+const { contextoComercial, COLUMNAS_COMPANIA, JOIN_COMPANIA_USUARIO } = require('../utils/compania.utils');
 
 // Perfil del PROPIO usuario. La identidad sale SIEMPRE de la sesión autenticada
 // (req.usuario.id); ninguna ruta de este módulo acepta un id de usuario del cliente.
@@ -20,11 +21,11 @@ async function cargarPerfil(usuarioId, db = pool) {
   const [[p]] = await db.execute(
     `SELECT u.id, u.nombre_completo, u.nombre_usuario, u.email, u.ultimo_login,
             u.rol_id, r.nombre AS rol, u.sede_id, s.nombre AS sede_nombre, c.nombre AS ciudad_nombre,
-            ins.id AS instructor_id, ins.telefono AS telefono
+            ins.id AS instructor_id, ins.telefono AS telefono,${COLUMNAS_COMPANIA}
      FROM usuario u
      JOIN rol r ON r.id = u.rol_id
      LEFT JOIN sede s   ON s.id = u.sede_id
-     LEFT JOIN ciudad c ON c.id = s.ciudad_id
+     LEFT JOIN ciudad c ON c.id = s.ciudad_id${JOIN_COMPANIA_USUARIO}
      LEFT JOIN instructor ins ON ins.usuario_id = u.id AND ins.deleted_at IS NULL
      WHERE u.id = ?`,
     [usuarioId]
@@ -40,6 +41,8 @@ async function cargarPerfil(usuarioId, db = pool) {
     rol: p.rol, rol_id: p.rol_id,
     sede_id: p.sede_id ?? null, sede_nombre: p.sede_nombre ?? null, ciudad_nombre: p.ciudad_nombre ?? null,
     ultimo_login: p.ultimo_login,
+    // Perfil comercial leído de la BD en cada consulta (Profesional / Empresarial).
+    ...contextoComercial(p),
   };
 }
 

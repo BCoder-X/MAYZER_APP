@@ -1,3 +1,5 @@
+import PerfilBadge from '../common/PerfilBadge.jsx';
+import { rolEtiqueta } from '../../utils/perfilCuenta.js';
 import { useEffect, useRef, useState } from 'react';
 import { SkeletonLineas } from '../common/Skeleton.jsx';
 import Icon from '../common/Icon.jsx';
@@ -170,8 +172,14 @@ export default function ModalPerfil({ onClose }) {
           <div className={styles['perfil-head-info']}>
             <div className={styles['perfil-nombre']} id="perfil-titulo">Mi perfil</div>
             <div className={styles['perfil-meta']}>
-              {perfil ? `${perfil.rol}${perfil.sede_nombre ? ' · ' + perfil.sede_nombre : ' · Todas las sedes'}` : 'Ajustes de tu cuenta'}
+              {perfil ? `${rolEtiqueta(perfil)}${perfil.sede_nombre ? ' · ' + perfil.sede_nombre : perfil.compania_nombre ? ' · ' + perfil.compania_nombre : ' · Todas las sedes'}` : 'Ajustes de tu cuenta'}
             </div>
+            {perfil?.tipo_cuenta && (
+              <div className={styles['perfil-cuenta']}>
+                <PerfilBadge tipo={perfil.tipo_cuenta} />
+                {perfil.plan_nombre && <span className={styles['perfil-plan']}>Plan {perfil.plan_nombre}</span>}
+              </div>
+            )}
           </div>
         </div>
 

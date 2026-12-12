@@ -7,6 +7,7 @@ vi.mock('../src/services', () => ({
     crearPais: vi.fn(), editarPais: vi.fn(), eliminarPais: vi.fn(),
     crearCiudad: vi.fn(), editarCiudad: vi.fn(), eliminarCiudad: vi.fn(),
   },
+  CompaniaService: { listar: vi.fn(() => Promise.resolve({ data: [] })), moverCuenta: vi.fn() },
   AdminUsuarioService: { listar: vi.fn(), crear: vi.fn(), toggleEstado: vi.fn(), cambiarPassword: vi.fn(), editarNombre: vi.fn() },
 }));
 const toast = vi.fn();

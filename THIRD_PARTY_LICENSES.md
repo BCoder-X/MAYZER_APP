@@ -1,4 +1,4 @@
-# Licencias de componentes de terceros — MAYZER 1.0.0.0
+# Licencias de componentes de terceros — MAYZER 2.0.0.0
 
 Inventario de las dependencias **de producción** (directas y transitivas) que incluye o instala cada parte de MAYZER, generado a partir de `npm ls --omit=dev` y del campo `license` de cada paquete. Las dependencias de desarrollo (Vite, Vitest, Testing Library, jsdom…) no se distribuyen con la aplicación compilada.
 

@@ -34,7 +34,17 @@ Dokploy (Traefik) publica solo el `frontend`; la base y la API quedan en la red 
    SUP_PASSWORD='UnaClave-Fuerte-2026' node src/scripts/crear_supervisor.js
    ```
    Política de clave: 8–72 caracteres con al menos una letra y un número. Después entra a `https://tu-dominio`, cambia la clave desde el perfil y crea los administradores de cada sede.
-7. Verifica `https://tu-dominio/api/health` (debe mostrar la versión 1.0.0.0).
+7. Verifica `https://tu-dominio/api/health` (debe mostrar la versión 2.0.0.0).
+
+## Actualizar una instalación 1.0.0.0 a 2.0.0.0 (sin perder datos)
+El volumen de MySQL ya existe, por lo que `schema.sql` **no** se vuelve a ejecutar: la base se migra con un script aditivo e idempotente.
+1. **Respaldo.** Desde la ventana «Respaldos» del SUPERVISOR (o `backup.sh`) y, además, un volcado SQL: `docker exec <contenedor-mysql> mysqldump --single-transaction --routines --triggers -u root -p mayzer_db > respaldo_antes_2.0.0.sql`. Guarda copia fuera del servidor y prueba la restauración.
+2. **Variables.** No cambian las obligatorias. Opcional: `CONTACTO_LIMITE_HORA` (por defecto 8 solicitudes de contacto por hora y por IP).
+3. **Redespliega** (rama/ZIP 2.0.0.0). El backend arranca con el esquema anterior hasta migrar: haz el paso 4 de inmediato (mejor en ventana corta de mantenimiento).
+4. **Migra** en la terminal del contenedor del backend: `npm run db:migrar -- --verificar` y luego `npm run db:migrar`. Ejecútalo de nuevo si quieres confirmar que no queda nada pendiente.
+5. **Verifica:** `https://tu-dominio/api/health` (versión 2.0.0.0), inicia sesión como SUPERVISOR, revisa «Compañías» (cada sede quedó en su propia compañía Institucional) y confirma que los datos anteriores siguen ahí.
+6. **Reagrupa** las cuentas por cliente («Administradores» → «Compañía») y crea los gerentes («Compañías» → «Crear gerente») cuando corresponda.
+Reversa: restaura el respaldo y redespliega 1.0.0.0.
 
 ## Importante
 - **Guarda `ENCRYPTION_KEY` y `BACKUP_PASSPHRASE` fuera del servidor.** Sin la primera no se descifran los datos de aspirantes; sin la segunda no se abren los respaldos. No cambies `ENCRYPTION_KEY` una vez hay datos.

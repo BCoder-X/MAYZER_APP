@@ -2,9 +2,13 @@ const jwt = require('jsonwebtoken');
 const { pool, CAT } = require('../config/db');
 const { huellaContrasena } = require('../utils/sesion.utils');
 
-// Un usuario no-SUPERVISOR sin sede no puede operar: se rechaza aquí, una sola vez.
+// Un usuario sin ámbito no puede operar: se rechaza aquí, una sola vez.
+//  · SUPERVISOR: alcance global.  · GERENTE: alcance de su compañía (nunca una sede).
+//  · ADMIN/INSTRUCTOR: su sede.
 function conSede(usuario) {
-  return usuario.rol_id === CAT.rol.SUPERVISOR || !!usuario.sede_id;
+  if (usuario.rol_id === CAT.rol.SUPERVISOR) return true;
+  if (usuario.rol_id === CAT.rol.GERENTE) return !!usuario.compania_id && !usuario.sede_id;
+  return !!usuario.sede_id;
 }
 
 async function autenticar(req, res, next) {
@@ -21,9 +25,15 @@ async function autenticar(req, res, next) {
     if (payload.id && payload.rol_id && payload.activo === true && 'sede_id' in payload) {
       // El token puede tener hasta 15 min: el estado de la cuenta y de su sede se confirma
       // en BD, para que desactivar a un administrador corte su acceso de inmediato.
+      // La compañía NUNCA se toma del token: se lee de la BD en cada petición (cambia si el SUPERVISOR
+      // reasigna una cuenta o suspende la compañía).
       const [[estado]] = await pool.execute(
-        `SELECT u.activo, s.activo AS sede_activa, u.contrasena_hash
-         FROM usuario u LEFT JOIN sede s ON s.id = u.sede_id WHERE u.id = ?`,
+        `SELECT u.activo, s.activo AS sede_activa, u.contrasena_hash,
+                COALESCE(s.compania_id, u.compania_id) AS compania_id, c.activo AS compania_activa
+         FROM usuario u
+         LEFT JOIN sede s ON s.id = u.sede_id
+         LEFT JOIN compania c ON c.id = COALESCE(s.compania_id, u.compania_id)
+         WHERE u.id = ?`,
         [payload.id]
       );
       if (!estado || !estado.activo) return res.status(401).json({ error: 'Usuario inactivo o no existe' });
@@ -34,6 +44,9 @@ async function autenticar(req, res, next) {
       }
       if (payload.sede_id && !estado.sede_activa) {
         return res.status(403).json({ error: 'La sede del usuario está desactivada' });
+      }
+      if (estado.compania_id && !estado.compania_activa) {
+        return res.status(403).json({ error: 'La compañía del usuario está desactivada' });
       }
       let instructorId = payload.instructor_id ?? null;
       if (instructorId === null && payload.rol_id === CAT.rol.INSTRUCTOR) {
@@ -46,14 +59,18 @@ async function autenticar(req, res, next) {
       req.usuario = {
         id: payload.id, rol_id: payload.rol_id, activo: true,
         instructor_id: instructorId, sede_id: payload.sede_id ?? null,
+        compania_id: estado.compania_id ?? null,
       };
       if (!conSede(req.usuario)) return res.status(403).json({ error: 'Usuario sin sede asignada' });
       return next();
     }
 
     const [rows] = await pool.execute(
-      `SELECT u.id, u.nombre_completo, u.rol_id, u.activo, u.sede_id, s.activo AS sede_activa
-       FROM usuario u LEFT JOIN sede s ON s.id = u.sede_id
+      `SELECT u.id, u.nombre_completo, u.rol_id, u.activo, u.sede_id, s.activo AS sede_activa,
+              COALESCE(s.compania_id, u.compania_id) AS compania_id, c.activo AS compania_activa
+       FROM usuario u
+       LEFT JOIN sede s ON s.id = u.sede_id
+       LEFT JOIN compania c ON c.id = COALESCE(s.compania_id, u.compania_id)
        WHERE u.id = ?`,
       [payload.id]
     );
@@ -62,6 +79,9 @@ async function autenticar(req, res, next) {
     }
     if (rows[0].sede_id && !rows[0].sede_activa) {
       return res.status(403).json({ error: 'La sede del usuario está desactivada' });
+    }
+    if (rows[0].compania_id && !rows[0].compania_activa) {
+      return res.status(403).json({ error: 'La compañía del usuario está desactivada' });
     }
     let instructorId = null;
     if (rows[0].rol_id === CAT.rol.INSTRUCTOR) {
@@ -74,6 +94,7 @@ async function autenticar(req, res, next) {
     req.usuario = {
       id: rows[0].id, nombre_completo: rows[0].nombre_completo, rol_id: rows[0].rol_id,
       activo: true, instructor_id: instructorId, sede_id: rows[0].sede_id ?? null,
+      compania_id: rows[0].compania_id ?? null,
     };
     if (!conSede(req.usuario)) return res.status(403).json({ error: 'Usuario sin sede asignada' });
     next();
@@ -99,6 +120,14 @@ function soloSupervisor(req, res, next) {
   next();
 }
 
+// Supervisión empresarial: SOLO el gerente de una compañía (vista de lectura de sus cuentas).
+function soloGerente(req, res, next) {
+  if (req.usuario?.rol_id !== CAT.rol.GERENTE || !req.usuario.compania_id) {
+    return res.status(403).json({ error: 'Solo el gerente empresarial puede realizar esta acción' });
+  }
+  next();
+}
+
 // Módulos operativos compartidos (catálogos de lectura, calendario, grupos): ADMIN e INSTRUCTOR.
 // El SUPERVISOR queda fuera: solo gestiona administradores.
 function adminOInstructor(req, res, next) {
@@ -107,4 +136,4 @@ function adminOInstructor(req, res, next) {
   return res.status(403).json({ error: 'No tienes permisos para realizar esta acción' });
 }
 
-module.exports = { autenticar, soloAdmin, soloSupervisor, adminOInstructor };
+module.exports = { autenticar, soloAdmin, soloSupervisor, soloGerente, adminOInstructor };

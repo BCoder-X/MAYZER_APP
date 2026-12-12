@@ -12,8 +12,8 @@ async function listarCursos(req, res) {
   try {
     const [filas] = await pool.execute(
       `SELECT c.id, c.nombre, c.descripcion, c.intensidad_horaria, c.requerimientos_inscripcion
-       FROM curso c JOIN sede s ON s.id = c.sede_id
-       WHERE c.sede_id = ? AND s.activo = 1 AND c.activo = 1 AND c.deleted_at IS NULL
+       FROM curso c JOIN sede s ON s.id = c.sede_id JOIN compania co ON co.id = s.compania_id
+       WHERE c.sede_id = ? AND s.activo = 1 AND co.activo = 1 AND c.activo = 1 AND c.deleted_at IS NULL
        ORDER BY c.nombre`,
       [sedeId]
     );
@@ -47,8 +47,8 @@ async function listarSedes(req, res) {
     if (req.query.ciudad_id !== undefined && !ciudadId) return res.status(400).json({ error: 'Ciudad inválida' });
     const [filas] = await pool.execute(
       `SELECT s.id, s.nombre, s.ciudad_id, c.nombre AS ciudad_nombre
-       FROM sede s JOIN ciudad c ON c.id = s.ciudad_id
-       WHERE s.activo = 1${ciudadId ? ' AND s.ciudad_id = ?' : ''}
+       FROM sede s JOIN ciudad c ON c.id = s.ciudad_id JOIN compania co ON co.id = s.compania_id
+       WHERE s.activo = 1 AND co.activo = 1${ciudadId ? ' AND s.ciudad_id = ?' : ''}
        ORDER BY c.nombre, s.nombre`,
       ciudadId ? [ciudadId] : []
     );
@@ -206,7 +206,8 @@ async function crearSolicitudInterna(req, res) {
 
     // La sede la elige el solicitante, pero se valida: debe existir, estar activa, pertenecer
     // a la ciudad elegida y el curso solicitado debe pertenecer a ESA sede.
-    const [[sedeFila]] = await conn.execute('SELECT activo, ciudad_id FROM sede WHERE id = ?', [sedeId]);
+    const [[sedeFila]] = await conn.execute(
+      `SELECT s.activo AND co.activo AS activo, s.ciudad_id FROM sede s JOIN compania co ON co.id = s.compania_id WHERE s.id = ?`, [sedeId]);
     if (!sedeFila || !sedeFila.activo) {
       await conn.rollback();
       return rechazar('La sede seleccionada no está disponible');

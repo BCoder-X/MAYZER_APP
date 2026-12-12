@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Ejecuta, en orden, TODAS las pruebas que necesitan base de datos y API:
-#   1) unitarias  2) base de datos  3) integración (multisede, perfil, correo)  4) seguridad / penetración
+#   1) unitarias  2) base de datos  3) integración (multisede, compañías/planes, perfil, correo)  4) seguridad / penetración
 # Antes de cada suite de integración recrea la base de PRUEBAS desde schema.sql + seed.sql (así no se
 # contaminan entre sí) y reinicia la API (los limitadores de intentos viven en memoria).
 #
@@ -35,6 +35,7 @@ correr() { # nombre comando...
 correr "unitarias"      npm test --silent
 reiniciar_bd; correr "base_de_datos" npm run test:db --silent
 reiniciar_bd; iniciar_api;                      correr "multisede"  node tests/integracion/multisede.test.js
+reiniciar_bd; iniciar_api CONTACTO_LIMITE_HORA=25; correr "compania"   node tests/integracion/compania.test.js
 reiniciar_bd; iniciar_api;                      correr "perfil"     node tests/integracion/perfil.test.js
 reiniciar_bd
 iniciar_api MAIL_HOST=127.0.0.1 MAIL_PORT=2525 MAIL_USER=notificaciones@mayzer.test MAIL_PASS=x MAIL_RETRY_DELAY_MS=40 MAIL_MAX_INTENTOS=3

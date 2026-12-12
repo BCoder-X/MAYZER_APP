@@ -20,4 +20,7 @@ module.exports = [
   { path: '/api/lugares',         router: require('./lugar.routes')           },
   { path: '/api/admin-usuarios',  router: require('./usuario-admin.routes')  },
   { path: '/api/ubicaciones',    router: require('./ubicacion.routes')     },
+  { path: '/api/companias',      router: require('./compania.routes')       },
+  { path: '/api/mi-compania',    router: require('./empresarial.routes')    },
+  { path: '/api/contactos',      router: require('./contacto.routes')       },
 ];

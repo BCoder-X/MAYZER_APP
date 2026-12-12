@@ -1,0 +1,9 @@
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.aviso { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 18px; border-radius: var(--r); background: var(--blue-bg); border: 1px solid var(--blue-border); color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+.aviso svg { flex-shrink: 0; margin-top: 2px; color: var(--blue); }
+.cabeceraMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.tituloTabla { font-size: 15px; font-weight: 700; margin: 0; padding: 18px 22px 14px; }
+.vacioCuentas { margin: 0; padding: 4px 22px 24px; }
+.subtitulo { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-tertiary); margin: 18px 0 8px; }
+.persona { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.persona:last-of-type { border-bottom: 0; }

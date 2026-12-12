@@ -1,6 +1,6 @@
 # MAYZER — Gestión Integral de Cursos (SENA, multisede)
 
-**Versión 1.0.0.0** (primera versión de lanzamiento) · Autoría: Bryan David López Campos (alias de GitHub: [BCoder-X](https://github.com/BCoder-X)) · [`NOTAS_DE_VERSION.md`](NOTAS_DE_VERSION.md) · [`SECURITY.md`](SECURITY.md) · [`LICENSE`](LICENSE) · [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) · Historial interno: [`docs/historial-interno/`](docs/historial-interno/)
+**Versión 2.0.0.0** (relanzamiento comercial SaaS B2C + B2B; historial en `CHANGELOG.md`) · Autoría: Bryan David López Campos (alias de GitHub: [BCoder-X](https://github.com/BCoder-X)) · [`NOTAS_DE_VERSION.md`](NOTAS_DE_VERSION.md) · [`SECURITY.md`](SECURITY.md) · [`LICENSE`](LICENSE) · [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) · Historial interno: [`docs/historial-interno/`](docs/historial-interno/)
 
 Stack: Node.js 22 · Express 5 · MySQL 8.4 LTS (probado en MariaDB 10.11) · React 19 + Vite · nginx (producción).
 
@@ -79,7 +79,7 @@ Solo `database/schema.sql` + `database/seed.sql`. Ver [`database/README.md`](dat
 - Riesgos residuales y límites de lo verificado: sección 7 de `docs/historial-interno/INFORME_FASE11.md`. **Ningún sistema es invulnerable**: esto reduce el riesgo de forma demostrable, no lo elimina.
 
 ## Autoría, versión y verificación de la entrega
-- **Versión de lanzamiento: 1.0.0.0**, definida en `VERSION` y en el campo `mayzerVersion` de `backend/package.json` y `frontend/package.json` (el campo estándar `version` lleva `1.0.0` porque npm solo admite tres números). Se muestra en la portada, en `/ayuda`, en «Acerca de» y en `GET /api/health`. Los números 11, 13, 14, 1.1.1… del historial son **versiones internas**.
+- **Versión: 2.0.0.0**, definida en `VERSION` y en el campo `mayzerVersion` de `backend/package.json` y `frontend/package.json` (el campo estándar `version` lleva `2.0.0` porque npm solo admite tres números). Se muestra en la portada, en `/ayuda`, en «Acerca de» y en `GET /api/health`. Los números 11, 13, 14, 1.1.1… del historial son **versiones internas**.
 - **Autor:** Bryan David López Campos · **alias:** BCoder-X. Es una **declaración textual**, no una firma criptográfica.
 - **Integridad y firma:** junto al ZIP se entrega `<zip>.sha256`. Para firmar con **tu** clave GPG ejecuta `bash scripts/firmar_entrega.sh <zip> [ID_CLAVE]` (crea `.sha256` y `.asc`) y verifica con `bash scripts/verificar_entrega.sh <zip>`. La clave privada nunca se sube al repositorio. La firma identifica la publicación; **no reemplaza** las revisiones de seguridad.
 - **Licencia:** ver `LICENSE` (todos los derechos reservados) y `THIRD_PARTY_LICENSES.md` para los componentes de terceros. El año y la licencia se muestran en `frontend/src/config/acercaDe.js`; los datos legales que siguen «Pendiente de confirmar» están allí mismo.

@@ -4,6 +4,7 @@ const { pool, CAT }          = require('../config/db');
 const { registrarAuditoria } = require('../middleware/audit.middleware');
 const { handleError }        = require('../utils/response.utils');
 const { firmarAccessToken, emitirRefreshToken } = require('../utils/sesion.utils');
+const { contextoComercial, COLUMNAS_COMPANIA, JOIN_COMPANIA_USUARIO } = require('../utils/compania.utils');
 
 // Hash de relleno: se compara siempre contra un bcrypt para que el tiempo de
 // respuesta no revele si el usuario existe.
@@ -24,11 +25,11 @@ async function login(req, res) {
     const [filas] = await pool.execute(
       `SELECT u.*, r.nombre AS rol_nombre,
               s.nombre AS sede_nombre, s.activo AS sede_activa,
-              c.nombre AS ciudad_nombre
+              c.nombre AS ciudad_nombre,${COLUMNAS_COMPANIA}
        FROM usuario u
        JOIN rol r ON u.rol_id = r.id
        LEFT JOIN sede s   ON s.id = u.sede_id
-       LEFT JOIN ciudad c ON c.id = s.ciudad_id
+       LEFT JOIN ciudad c ON c.id = s.ciudad_id${JOIN_COMPANIA_USUARIO}
        WHERE u.nombre_usuario = ? AND u.activo = 1`,
       [nombre_usuario.trim()]
     );
@@ -40,9 +41,14 @@ async function login(req, res) {
     }
 
     // La sede del usuario sale de su cuenta (usuario.sede_id), nunca del cliente.
+    // El GERENTE no tiene sede (su ámbito es la compañía); ADMIN/INSTRUCTOR sí y debe estar activa.
     const esSuper = usuario.rol_id === CAT.rol.SUPERVISOR;
-    if (!esSuper && !usuario.sede_activa) {
+    const esGerente = usuario.rol_id === CAT.rol.GERENTE;
+    if (!esSuper && !esGerente && !usuario.sede_activa) {
       return res.status(403).json({ error: 'La sede de este usuario está desactivada' });
+    }
+    if (!esSuper && !usuario.compania_activa) {
+      return res.status(403).json({ error: 'La compañía de este usuario está desactivada' });
     }
 
     await pool.execute(
@@ -83,6 +89,8 @@ async function login(req, res) {
         sede_id:       usuario.sede_id ?? null,
         sede_nombre:   usuario.sede_nombre ?? null,
         ciudad_nombre: usuario.ciudad_nombre ?? null,
+        // Perfil comercial (Profesional / Empresarial): sale de la BD, no del cliente.
+        ...contextoComercial(usuario),
       },
     });
   } catch (e) {
@@ -105,16 +113,19 @@ async function refreshToken(req, res) {
   try {
     const tokenHash = crypto.createHash('sha256').update(tokenRecibido).digest('hex');
     const [filas] = await pool.execute(
-      `SELECT rt.id AS rt_id, rt.usuario_id, u.id AS uid, u.rol_id, u.nombre_completo, u.activo, u.sede_id, u.contrasena_hash, s.activo AS sede_activa
+      `SELECT rt.id AS rt_id, rt.usuario_id, u.id AS uid, u.rol_id, u.nombre_completo, u.activo, u.sede_id, u.contrasena_hash, s.activo AS sede_activa,
+              co.activo AS compania_activa, COALESCE(s.compania_id, u.compania_id) AS compania_id
        FROM refresh_tokens rt
        JOIN usuario u ON rt.usuario_id = u.id
        LEFT JOIN sede s ON s.id = u.sede_id
+       LEFT JOIN compania co ON co.id = COALESCE(s.compania_id, u.compania_id)
        WHERE rt.token_hash = ? AND rt.revocado = 0 AND rt.expira_en > NOW()`,
       [tokenHash]
     );
 
     // La sede del usuario también debe seguir activa para renovar la sesión.
-    if (!filas.length || !filas[0].activo || (filas[0].sede_id && !filas[0].sede_activa)) {
+    if (!filas.length || !filas[0].activo || (filas[0].sede_id && !filas[0].sede_activa)
+        || (filas[0].compania_id && !filas[0].compania_activa)) {
       return res.status(401).json({ error: 'Token inválido o expirado' });
     }
 

@@ -3,6 +3,7 @@ const { errorPasswordNueva, RE_USUARIO_CUENTA, RE_EMAIL_CUENTA } = require('../u
 const { pool, CAT }           = require('../config/db');
 const { handleError } = require('../utils/response.utils');
 const { filtroSede, sedeParaEscritura } = require('../utils/sede.utils');
+const { verificarCupo, mensajeLimite } = require('../utils/compania.utils');
 
 // Busca un instructor SOLO dentro del alcance de sede del usuario autenticado
 // (la sede del instructor es la de su cuenta de usuario). Si pertenece a otra
@@ -92,6 +93,12 @@ async function crear(req, res) {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
+    // Límite del plan (p. ej. Profesional: 2 instructores por cuenta). Bloquea la compañía hasta el commit.
+    const cupo = await verificarCupo(conn, sedeId, 'instructores');
+    if (!cupo.ok) {
+      await conn.rollback();
+      return res.status(403).json({ error: mensajeLimite('instructores', cupo), code: 'LIMITE_PLAN' });
+    }
     const [resultUsuario] = await conn.execute(
       'INSERT INTO usuario (nombre_completo, nombre_usuario, email, contrasena_hash, rol_id, sede_id) VALUES (?,?,?,?,?,?)',
       [nombre_completo, nombre_usuario, email, passwordHash, CAT.rol.INSTRUCTOR, sedeId]

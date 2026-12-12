@@ -64,7 +64,7 @@ USE mayzer_db;
 -- ── BLOQUE 1 · Catálogos ─────────────────────────────────────────────────────`);
 
 const catalogos = {
-  rol: ['ADMIN', 'INSTRUCTOR', 'SUPERVISOR'],
+  rol: ['ADMIN', 'INSTRUCTOR', 'SUPERVISOR', 'GERENTE'],
   solicitud_estado: ['PENDIENTE', 'EN_REVISION', 'APROBADA', 'RECHAZADA'],
   aspirante_estado: ['PENDIENTE', 'PRE_APROBADO', 'ASIGNADO', 'RECHAZADO'],
   grupo_estado: ['PROGRAMADO', 'EN_CURSO', 'FINALIZADO', 'CANCELADO'],
@@ -93,10 +93,27 @@ set('ciudad_palmira', "SELECT id FROM ciudad WHERE nombre = 'Palmira' AND depart
 set('ciudad_cali',    "SELECT id FROM ciudad WHERE nombre = 'Cali' AND departamento = 'Valle del Cauca' AND pais = 'Colombia'");
 
 const SEDES = [
-  { clave: 'centro', nombre: 'Sede Centro', ciudad: 'palmira', dir: 'Calle 40 # 27-267' },
-  { clave: 'norte',  nombre: 'Sede Norte',  ciudad: 'palmira', dir: 'Carrera 28 # 18-55' },
-  { clave: 'cali',   nombre: 'Sede Cali',   ciudad: 'cali',    dir: 'Avenida 3N # 45-10' },
+  { clave: 'centro', nombre: 'Sede Centro', ciudad: 'palmira', dir: 'Calle 40 # 27-267', compania: 'valle' },
+  { clave: 'norte',  nombre: 'Sede Norte',  ciudad: 'palmira', dir: 'Carrera 28 # 18-55', compania: 'valle' },
+  { clave: 'cali',   nombre: 'Sede Cali',   ciudad: 'cali',    dir: 'Avenida 3N # 45-10', compania: 'cali' },
 ];
+// Compañías de DEMOSTRACIÓN (modelo 2.x): «valle» agrupa dos cuentas institucionales (con gerente) y
+// «cali» es una compañía distinta con una sola cuenta, útil para probar el aislamiento entre compañías.
+const COMPANIAS = [
+  { clave: 'valle', nombre: 'Compañía Demo Valle', plan: 'EMPRESARIAL',  cuentas: 5 },
+  { clave: 'cali',  nombre: 'Compañía Demo Cali',  plan: 'INSTITUCIONAL', cuentas: 1 },
+];
+w('-- Compañías de demostración (cada sede = cuenta institucional pertenece a una compañía)');
+for (const c of COMPANIAS) {
+  ins('compania', { nombre: c.nombre, tipo: 'EMPRESARIAL', plan: c.plan, cuentas_contratadas: c.cuentas, activo: true },
+    `nombre = ${q(c.nombre)}`);
+  set(`comp_${c.clave}`, `SELECT id FROM compania WHERE nombre = ${q(c.nombre)}`);
+}
+w('-- Gerente empresarial de demostración (solo consulta la compañía «valle»)');
+ins('usuario', { nombre_completo: 'Gerente Demo Valle', nombre_usuario: 'gerente_valle', email: 'gerente_valle@mayzer.test',
+  contrasena_hash: HASH, rol_id: 4, sede_id: null, compania_id: raw('@comp_valle') },
+  `nombre_usuario = 'gerente_valle' OR email = 'gerente_valle@mayzer.test'`);
+w();
 const PERSONAS = {
   centro: { admin: 'Marta Lucía Ortiz',     ins: ['Julián Esteban Mora', 'Paola Andrea Vélez'] },
   norte:  { admin: 'Sandra Milena Cruz',    ins: ['Diego Armando Páez', 'Lorena Patricia Sanz'] },
@@ -142,7 +159,7 @@ for (const [si, s] of SEDES.entries()) {
   const k = s.clave;
   w(`-- ═══ ${s.nombre} ═══`);
   ins('sede', { ciudad_id: raw(`@ciudad_${s.ciudad}`), nombre: s.nombre, direccion: s.dir, telefono: '6020000000',
-    email: `${k}@mayzer.test`, activo: true }, `ciudad_id = @ciudad_${s.ciudad} AND nombre = ${q(s.nombre)}`);
+    email: `${k}@mayzer.test`, activo: true, compania_id: raw(`@comp_${s.compania}`) }, `ciudad_id = @ciudad_${s.ciudad} AND nombre = ${q(s.nombre)}`);
   set(`sede_${k}`, `SELECT id FROM sede WHERE ciudad_id = @ciudad_${s.ciudad} AND nombre = ${q(s.nombre)}`);
 
   const p = PERSONAS[k];

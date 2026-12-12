@@ -1,11 +1,11 @@
 # Política de seguridad — MAYZER
 
-Versión de lanzamiento cubierta: **1.0.0.0**
+Versión cubierta: **2.0.0.0**
 
 ## Cómo reportar una vulnerabilidad
 1. **No publiques los detalles** en un issue, foro o red social.
 2. Escribe en privado al responsable del proyecto, **Bryan David López Campos (alias de GitHub: [BCoder-X](https://github.com/BCoder-X))**. Si el repositorio oficial tiene activado el reporte privado de GitHub, usa *Security → Report a vulnerability*; si no, contáctalo por el perfil de GitHub.
-3. Incluye: versión (`1.0.0.0`), qué ocurre, pasos para reproducirlo, impacto y, si puedes, una propuesta de solución. **No incluyas datos personales reales.**
+3. Incluye: versión (`2.0.0.0`), qué ocurre, pasos para reproducirlo, impacto y, si puedes, una propuesta de solución. **No incluyas datos personales reales.**
 4. No accedas a datos de terceros, no degrades el servicio y no hagas pruebas contra sistemas en producción sin autorización.
 
 ## Qué ocurre después
@@ -18,7 +18,8 @@ Solo la última versión publicada recibe correcciones de seguridad.
 
 | Versión | Soporte |
 |---|---|
-| 1.0.0.0 (actual) | Sí |
+| 2.0.0.0 (actual) | Sí |
+| 1.0.0.0 | Solo actualización a 2.0.0.0 (ver `CHANGELOG.md`) |
 
 ## Alcance y límites
 La firma y la suma de verificación de la entrega identifican la publicación e indican que no se alteró; **no sustituyen** las revisiones de seguridad. Ningún sistema es invulnerable: los riesgos residuales conocidos están en `NOTAS_DE_VERSION.md` y en `docs/historial-interno/INFORME_FASE11.md` (§7).

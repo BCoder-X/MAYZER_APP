@@ -4,6 +4,7 @@ import Icon from '../common/Icon.jsx';
 import { PAGE_TITLES } from './navConfig.js';
 import { useAuth } from '../../hooks/useAuth.jsx';
 import ModalPerfil from './ModalPerfil.jsx';
+import PerfilBadge from '../common/PerfilBadge.jsx';
 import styles from './Topbar.module.css';
 
 export default function Topbar({ onOpenMobileMenu, onLogout }) {
@@ -33,8 +34,9 @@ export default function Topbar({ onOpenMobileMenu, onLogout }) {
       <div className={styles['topbar-right']}>
         <div className={styles['topbar-pill']}>
           <img src="/ICON_MAYZER_128.png" alt="MAYZER" />
-          <span>{usuario?.sede_nombre || 'Todas las sedes'}</span>
+          <span>{usuario?.sede_nombre || usuario?.compania_nombre || 'Todas las sedes'}</span>
         </div>
+        <PerfilBadge tipo={usuario?.tipo_cuenta} className={styles['topbar-badge']} />
         <button
           type="button"
           className={styles['topbar-profile']}

@@ -4,7 +4,11 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
 vi.mock('../src/hooks/useAuth.jsx', () => ({ useAuth: vi.fn() }));
 import { useAuth } from '../src/hooks/useAuth.jsx';
+vi.mock('../src/services', () => ({
+  ContactoPublicoService: { planes: vi.fn(() => Promise.resolve({ data: { planes: [] } })) },
+}));
 import Landing from '../src/pages/public/Landing.jsx';
+import PublicLayout from '../src/components/public/PublicLayout.jsx';
 import AcercaDe from '../src/pages/admin/AcercaDe.jsx';
 import { VERSION_APP } from '../src/config/acercaDe.js';
 import pkg from '../package.json';
@@ -14,7 +18,7 @@ function montarLanding(usuario = null) {
   return render(
     <MemoryRouter initialEntries={['/']}>
       <Routes>
-        <Route path="/" element={<Landing />} />
+        <Route element={<PublicLayout />}><Route path="/" element={<Landing />} /></Route>
         <Route path="/login" element={<div>PAGINA LOGIN</div>} />
         <Route path="/solicitud" element={<div>PAGINA FORMULARIO</div>} />
       </Routes>
@@ -26,7 +30,7 @@ describe('Página de inicio pública', () => {
   it('muestra los dos botones principales con los destinos existentes', () => {
     montarLanding();
     const login = screen.getAllByRole('link', { name: /iniciar sesión/i });
-    const solicitud = screen.getAllByRole('link', { name: /solicitar curso/i });
+    const solicitud = screen.getAllByRole('link', { name: /solicítalo aquí/i });
     expect(login.length).toBeGreaterThan(0);
     expect(solicitud.length).toBeGreaterThan(0);
     login.forEach(a => expect(a).toHaveAttribute('href', '/login'));
@@ -35,7 +39,8 @@ describe('Página de inicio pública', () => {
   it('presenta funcionalidades y tiene un único h1', () => {
     montarLanding();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByText(/calendario de clases/i)).toBeInTheDocument();
+    expect(screen.getByText(/gestión de cursos/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/supervisión empresarial/i).length).toBeGreaterThan(0);
   });
   it('sin sesión no ofrece «Ir a mi panel»; con sesión sí', () => {
     const { unmount } = montarLanding();

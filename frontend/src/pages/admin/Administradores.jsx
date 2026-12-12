@@ -1,7 +1,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { SkeletonTabla } from '../../components/common/Skeleton.jsx';
-import { AdminUsuarioService, UbicacionService } from '../../services';
+import { AdminUsuarioService, UbicacionService, CompaniaService } from '../../services';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import { useToast } from '../../hooks/useToast.jsx';
 import Paginador from '../../components/common/Paginador.jsx';
@@ -19,6 +19,7 @@ const RE_TELEFONO    = /^[0-9+()\-\s]{7,20}$/;
 // Alta conjunta de sede + administrador (solo SUPERVISOR). Cada sede tiene un único
 // administrador, por eso no se elige una sede existente: se registra la sede nueva aquí.
 const FORM_VACIO = {
+  compania_id: '',
   pais_id: '', ciudad_id: '', sede_nombre: '', direccion: '', telefono: '', sede_email: '',
   nombre_completo: '', nombre_usuario: '', email: '', contrasena: '',
 };
@@ -28,6 +29,7 @@ function ModalCrear({ onClose, onDone }) {
   const [enviando, setEnviando] = useState(false);
   const [paises, setPaises] = useState([]);
   const [ciudades, setCiudades] = useState([]);
+  const [companias, setCompanias] = useState([]);
   const toast = useToast();
   const cambiar = e => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
   // País y ciudad salen de los listados: al cambiar el país se limpia la ciudad elegida.
@@ -47,6 +49,14 @@ function ModalCrear({ onClose, onDone }) {
     return () => { vivo = false; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Compañías con cupo para otra cuenta institucional (el backend vuelve a validarlo).
+  useEffect(() => {
+    let vivo = true;
+    CompaniaService.listar().then(({ data }) => { if (vivo) setCompanias(data); }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
+  const companiasConCupo = companias.filter(c => c.activo && c.cuentas_usadas < c.cuentas_contratadas);
+
   const ciudadesDelPais = ciudades.filter(c => String(c.pais_id) === form.pais_id);
 
   async function guardar(e) {
@@ -63,6 +73,7 @@ function ModalCrear({ onClose, onDone }) {
     setEnviando(true);
     try {
       await AdminUsuarioService.crear({
+        ...(form.compania_id ? { compania_id: Number(form.compania_id) } : {}),
         nombre_completo: d.nombre_completo, nombre_usuario: d.nombre_usuario, email: d.email, contrasena: d.contrasena,
         sede: {
           ciudad_id: Number(d.ciudad_id), nombre: d.sede_nombre,
@@ -82,6 +93,16 @@ function ModalCrear({ onClose, onDone }) {
     <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
       <form className="modal modal-lg" onSubmit={guardar}>
         <div className="modal-title">Nuevo administrador y sede</div>
+        <div className="form-group">
+          <label>Compañía a la que pertenece la cuenta</label>
+          <Select name="compania_id" value={form.compania_id || ''} onChange={cambiar}>
+            <option value="">Nueva compañía institucional (1 cuenta)</option>
+            {companiasConCupo.map(c => (
+              <option key={c.id} value={String(c.id)}>{c.nombre} · {c.plan_nombre} ({c.cuentas_usadas}/{c.cuentas_contratadas})</option>
+            ))}
+          </Select>
+          <div className="text-muted">Cada sede es una cuenta institucional y siempre pertenece a una compañía. Los planes y gerentes se gestionan en «Compañías».</div>
+        </div>
         <div className="form-group"><label><strong>Datos de la sede</strong></label></div>
         <div className="form-group">
           <label>País</label>
@@ -137,6 +158,53 @@ function ModalCrear({ onClose, onDone }) {
           <button type="submit" className="btn btn-sena" disabled={enviando}>
             {enviando ? 'Creando...' : 'Crear administrador y sede'}
           </button>
+          <button type="button" className="btn btn-outline" onClick={onClose}>Cancelar</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function ModalCompaniaCuenta({ admin, onClose, onDone }) {
+  const [companias, setCompanias] = useState([]);
+  const [destino, setDestino] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const toast = useToast();
+  useEffect(() => {
+    let vivo = true;
+    CompaniaService.listar().then(({ data }) => { if (vivo) setCompanias(data); }).catch(() => toast('Error al cargar las compañías', 'danger'));
+    return () => { vivo = false; };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const opciones = companias.filter(c => c.activo && c.id !== admin.compania_id && c.cuentas_usadas < c.cuentas_contratadas);
+
+  async function guardar(e) {
+    e.preventDefault();
+    if (!destino) { toast('Selecciona la compañía de destino', 'danger'); return; }
+    setEnviando(true);
+    try {
+      await CompaniaService.moverCuenta(admin.sede_id, Number(destino));
+      toast('Cuenta vinculada a la nueva compañía', 'sena');
+      onDone();
+    } catch (err) {
+      toast(err.response?.data?.error || 'No se pudo cambiar la compañía', 'danger');
+    } finally { setEnviando(false); }
+  }
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <form className="modal" onSubmit={guardar}>
+        <div className="modal-title">Compañía de la cuenta</div>
+        <p className="text-muted">Cuenta institucional: <strong>{admin.sede_nombre}</strong> · actualmente en <strong>{admin.compania_nombre}</strong>.
+          Al moverla, el gerente de la compañía anterior deja de verla y el de la nueva la ve.</p>
+        <div className="form-group">
+          <label htmlFor="mover-destino">Compañía de destino</label>
+          <Select id="mover-destino" value={destino} onChange={e => setDestino(e.target.value)}>
+            <option value="">Selecciona una compañía con cupo</option>
+            {opciones.map(c => <option key={c.id} value={String(c.id)}>{c.nombre} · {c.plan_nombre} ({c.cuentas_usadas}/{c.cuentas_contratadas})</option>)}
+          </Select>
+        </div>
+        <div className="modal-actions">
+          <button type="submit" className="btn btn-sena" disabled={enviando}>{enviando ? 'Guardando…' : 'Mover cuenta'}</button>
           <button type="button" className="btn btn-outline" onClick={onClose}>Cancelar</button>
         </div>
       </form>
@@ -262,6 +330,7 @@ export default function Administradores() {
   const [confirmState, setConfirmState] = useState(null);
   const [modalPassword, setModalPassword] = useState(null);
   const [modalNombre, setModalNombre] = useState(null);
+  const [modalCompania, setModalCompania] = useState(null);
   const [pagina, setPagina] = useState(1);
   const [modalCrear, setModalCrear] = useState(false);
   const toast = useToast();
@@ -358,6 +427,7 @@ export default function Administradores() {
                   <td className={s.emailTexto}>{a.email}</td>
                   <td>
                     {a.sede_nombre}{a.ciudad_nombre ? ` · ${a.ciudad_nombre}` : ''}{a.pais ? `, ${a.pais}` : ''}
+                    {a.compania_nombre && <div className="text-muted">Compañía: {a.compania_nombre}</div>}
                     {!a.sede_activa && <> <span className="badge badge-danger">Sede inactiva</span></>}
                     <div className="text-muted">{[a.sede_direccion, a.sede_telefono, a.sede_email].filter(Boolean).join(' · ')}</div>
                   </td>
@@ -374,6 +444,12 @@ export default function Administradores() {
                         onClick={() => setModalNombre(a)}
                       >
                         Editar nombre
+                      </button>
+                      <button
+                        className="btn btn-sm btn-outline"
+                        onClick={() => setModalCompania(a)}
+                      >
+                        Compañía
                       </button>
                       <button
                         className="btn btn-sm btn-outline"
@@ -430,6 +506,13 @@ export default function Administradores() {
           admin={modalPassword}
           onClose={() => setModalPassword(null)}
           onDone={() => setModalPassword(null)}
+        />
+      )}
+      {modalCompania && (
+        <ModalCompaniaCuenta
+          admin={modalCompania}
+          onClose={() => setModalCompania(null)}
+          onDone={() => { setModalCompania(null); cargar(); }}
         />
       )}
       {modalNombre && (

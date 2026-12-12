@@ -1,0 +1,5 @@
+/* Insignia del perfil comercial. Profesional = azul (individual); Empresarial = marca (organización). */
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 650; line-height: 1.4; white-space: nowrap; border: 1px solid transparent; }
+.compacto { padding: 2px 8px; font-size: 11px; }
+.profesional { background: var(--blue-bg); color: #1d4ed8; border-color: var(--blue-border); }
+.empresarial { background: var(--brand-light); color: var(--brand-text); border-color: rgba(255,103,25,.25); }

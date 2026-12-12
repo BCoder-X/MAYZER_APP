@@ -10,6 +10,7 @@ import Layout      from './components/layout/Layout.jsx';
 import LoginPage   from './pages/auth/Login.jsx';
 import FormPublico from './pages/public/FormPublico.jsx';
 import Landing     from './pages/public/Landing.jsx';
+import PublicLayout from './components/public/PublicLayout.jsx';
 
 const SplashScreen    = lazy(() => import('./components/splash/SplashScreen.jsx'));
 const Inicio          = lazy(() => import('./pages/admin/Inicio.jsx'));
@@ -26,6 +27,11 @@ const Administradores = lazy(() => import('./pages/admin/Administradores.jsx'));
 const Respaldos       = lazy(() => import('./pages/admin/Respaldos.jsx'));
 const AcercaDe        = lazy(() => import('./pages/admin/AcercaDe.jsx'));
 const Ayuda           = lazy(() => import('./pages/public/Ayuda.jsx'));
+const PlanesPage      = lazy(() => import('./pages/public/Planes.jsx'));
+const Acerca          = lazy(() => import('./pages/public/Acerca.jsx'));
+const Contacto        = lazy(() => import('./pages/public/Contacto.jsx'));
+const Companias       = lazy(() => import('./pages/admin/Companias.jsx'));
+const Contactos       = lazy(() => import('./pages/admin/Contactos.jsx'));
 
 function PageSpinner() {
   return <SkeletonPagina etiqueta="Cargando página…" />;
@@ -68,9 +74,15 @@ function AppRoutes() {
       <SplashWrapper />
       <Suspense fallback={<PageSpinner />}>
         <Routes>
-          <Route path="/"          element={<Landing />} />
+          {/* Experiencia pública y comercial (layout propio: cabecera + footer) */}
+          <Route element={<PublicLayout />}>
+            <Route path="/"         element={<Landing />} />
+            <Route path="/planes"   element={<PlanesPage />} />
+            <Route path="/acerca"   element={<Acerca />} />
+            <Route path="/contacto" element={<Contacto />} />
+            <Route path="/ayuda"    element={<Ayuda />} />
+          </Route>
           <Route path="/solicitud" element={<FormPublico />} />
-          <Route path="/ayuda"     element={<Ayuda />} />
           <Route path="/login"     element={<LoginPage />} />
 
           <Route element={<RutaProtegida><Layout /></RutaProtegida>}>
@@ -85,6 +97,8 @@ function AppRoutes() {
             <Route path="reportes"     element={<RutaProtegida rolesPermitidos={[ROL.ADMIN]}><Reportes /></RutaProtegida>} />
             <Route path="empresas"     element={<RutaProtegida rolesPermitidos={[ROL.ADMIN]}><Empresas /></RutaProtegida>} />
             <Route path="ubicaciones"  element={<RutaProtegida rolesPermitidos={[ROL.SUPERVISOR]}><Ubicaciones /></RutaProtegida>} />
+            <Route path="companias"   element={<RutaProtegida rolesPermitidos={[ROL.SUPERVISOR]}><Companias /></RutaProtegida>} />
+            <Route path="contactos"   element={<RutaProtegida rolesPermitidos={[ROL.SUPERVISOR]}><Contactos /></RutaProtegida>} />
             <Route path="administradores" element={<RutaProtegida rolesPermitidos={[ROL.SUPERVISOR]}><Administradores /></RutaProtegida>} />
             <Route path="respaldos" element={<RutaProtegida rolesPermitidos={[ROL.SUPERVISOR]}><Respaldos /></RutaProtegida>} />
             <Route path="acerca-de"   element={<RutaProtegida rolesPermitidos={[ROL.ADMIN]}><AcercaDe /></RutaProtegida>} />

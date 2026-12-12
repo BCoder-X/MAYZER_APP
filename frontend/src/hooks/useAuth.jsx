@@ -68,6 +68,7 @@ export function AuthProvider({ children }) {
     esAdmin:        usuario?.rol_id === 1,
     esInstructor:   usuario?.rol_id === 2,
     esSupervisor: usuario?.rol_id === 3,
+    esGerente:    usuario?.rol_id === 4,
   }), [usuario, cargando, recienLogueado]);   // (las funciones solo usan setters estables)
 
   return (

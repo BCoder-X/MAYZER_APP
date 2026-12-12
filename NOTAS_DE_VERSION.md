@@ -1,5 +1,14 @@
 # MAYZER — Notas de versión
 
+## Versión 2.0.0.0 — Relanzamiento comercial SaaS (B2C + B2B)
+**Fecha:** 11 de diciembre de 2026 · Detalle completo en `CHANGELOG.md`.
+
+- Modelo comercial: plan **Profesional** (B2C, 1 cuenta, hasta 2 instructores y 3 cursos activos) y planes **B2B** (Institucional 1, Empresarial 5, Empresarial Plus 10, Corporativo 20 cuentas). Precios de referencia; sin cobro automático.
+- **Compañías** que agrupan cuentas institucionales (sedes) y nuevo rol **gerente empresarial** de solo lectura.
+- Indicador **Profesional / Empresarial** en la aplicación, leído del backend.
+- Sitio público comercial: landing, planes, Acerca de, contacto comercial y de soporte, nuevo footer.
+- **Migración obligatoria** para bases 1.0.0.0: respaldo + `npm run db:migrar` (ver `database/README.md` y `DOKPLOY.md`).
+
 ## Versión 1.0.0.0 — Primera versión de lanzamiento
 **Autor y responsable:** Bryan David López Campos · alias de GitHub: **BCoder-X**
 **Fecha del paquete:** 27 de noviembre de 2026

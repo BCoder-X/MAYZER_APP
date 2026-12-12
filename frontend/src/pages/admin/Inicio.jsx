@@ -8,6 +8,7 @@ import Icon from '../../components/common/Icon.jsx';
 import { SolEstadoBadge, GrpEstadoBadge } from '../../components/common/EstadoBadge.jsx';
 import { formatearFecha } from '../../utils/fecha.js';
 import InicioSupervisor from './InicioSupervisor.jsx';
+import InicioGerente from './InicioGerente.jsx';
 
 const StatCard = memo(function StatCard({ label, value, icon, color, bg, accent, sub, onClick }) {
   return (
@@ -268,6 +269,7 @@ function InicioOperativo() {
 
 // El SUPERVISOR solo gestiona administradores: tiene su propio panel, sin datos de otros módulos.
 export default function Inicio() {
-  const { esSupervisor } = useAuth();
+  const { esSupervisor, esGerente } = useAuth();
+  if (esGerente) return <InicioGerente />;
   return esSupervisor ? <InicioSupervisor /> : <InicioOperativo />;
 }

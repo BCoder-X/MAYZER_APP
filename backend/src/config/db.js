@@ -29,7 +29,7 @@ async function testConnection() {
 }
 
 const CAT = {
-  rol:        { ADMIN: 1, INSTRUCTOR: 2, SUPERVISOR: 3 },
+  rol:        { ADMIN: 1, INSTRUCTOR: 2, SUPERVISOR: 3, GERENTE: 4 },
   solEstado:  { PENDIENTE: 1, EN_REVISION: 2, APROBADA: 3, RECHAZADA: 4 },
   aspEstado:  { PENDIENTE: 1, PRE_APROBADO: 2, ASIGNADO: 3, RECHAZADO: 4 },
   grpEstado:  { PROGRAMADO: 1, EN_CURSO: 2, FINALIZADO: 3, CANCELADO: 4 },

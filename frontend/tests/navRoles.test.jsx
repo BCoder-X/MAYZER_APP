@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { NAV_ADMIN, NAV_INSTRUCTOR, NAV_SUPERVISOR } from '../src/components/layout/navConfig.js';
+import { NAV_ADMIN, NAV_INSTRUCTOR, NAV_SUPERVISOR, NAV_GERENTE } from '../src/components/layout/navConfig.js';
 
 const rutas = (nav) => nav.flatMap(g => g.items.map(i => i.to));
 
 describe('Navegación por rol', () => {
-  it('SUPERVISOR: inicio, administradores, países y ciudades, y respaldos', () => {
-    expect(rutas(NAV_SUPERVISOR)).toEqual(['/inicio', '/administradores', '/ubicaciones', '/respaldos']);
+  it('SUPERVISOR: inicio, compañías, administradores, contactos, países y ciudades, y respaldos', () => {
+    expect(rutas(NAV_SUPERVISOR)).toEqual(['/inicio', '/companias', '/administradores', '/contactos', '/ubicaciones', '/respaldos']);
     expect(JSON.stringify(NAV_SUPERVISOR)).not.toMatch(/lectura/i);
   });
   it('ADMIN: conserva sus módulos y no gestiona administradores', () => {
@@ -22,6 +22,15 @@ describe('Navegación por rol', () => {
     expect(rutas(NAV_ADMIN)).toContain('/acerca-de');
     expect(rutas(NAV_INSTRUCTOR)).not.toContain('/acerca-de');
     expect(rutas(NAV_SUPERVISOR)).not.toContain('/acerca-de');
+  });
+  it('GERENTE: solo su vista de supervisión empresarial (nada operativo)', () => {
+    expect(rutas(NAV_GERENTE)).toEqual(['/inicio']);
+  });
+  it('«Compañías» y «Contactos» son solo del supervisor', () => {
+    for (const nav of [NAV_ADMIN, NAV_INSTRUCTOR, NAV_GERENTE]) {
+      expect(rutas(nav)).not.toEqual(expect.arrayContaining(['/companias']));
+      expect(rutas(nav)).not.toContain('/contactos');
+    }
   });
   it('INSTRUCTOR: sin cambios y sin gestión de administradores', () => {
     expect(rutas(NAV_INSTRUCTOR)).toEqual(['/inicio', '/calendario', '/grupos']);

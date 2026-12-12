@@ -16,7 +16,9 @@ function enteroPositivo(valor) {
 // { global, sedeId }  — sedeId null + global=true significa "todas las sedes"
 function alcanceSede(req) {
   if (esSupervisor(req)) return { global: true, sedeId: enteroPositivo(req.query?.sede_id) };
-  return { global: false, sedeId: req.usuario.sede_id };
+  // Defensa en profundidad: quien no es SUPERVISOR y no tiene sede (p. ej. el GERENTE, cuyo ámbito es la
+  // compañía) recibe un ámbito que no coincide con ninguna fila (id 0), nunca «sin filtro».
+  return { global: false, sedeId: req.usuario.sede_id || 0 };
 }
 
 // Fragmento SQL " AND <columna> = ?" (y su parámetro). Vacío para el supervisor
@@ -33,7 +35,7 @@ function filtroSede(req, columna, params) {
 //  · SUPERVISOR: debe indicarla explícitamente en el body.
 function sedeParaEscritura(req, sedeBody) {
   if (esSupervisor(req)) return enteroPositivo(sedeBody);
-  return req.usuario.sede_id;
+  return req.usuario.sede_id || null;
 }
 
 // La sede opera solo si su administrador está activo. Se llama dentro de la misma

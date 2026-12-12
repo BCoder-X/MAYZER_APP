@@ -212,7 +212,7 @@ test('--sin-demo carga solo catálogos', async () => {
       socketPath: process.env.DB_SOCKET || undefined, user: process.env.DB_USER || 'root', password: process.env.DB_PASSWORD, database: BD2 });
     const [[a]] = await x.query('SELECT COUNT(*) n FROM usuario'); const [[b]] = await x.query('SELECT COUNT(*) n FROM rol');
     const [[d]] = await x.query('SELECT COUNT(*) n FROM sede');
-    assert.deepEqual([a.n, b.n, d.n], [0, 3, 0]);
+    assert.deepEqual([a.n, b.n, d.n], [0, 4, 0]);   // 4 roles: ADMIN, INSTRUCTOR, SUPERVISOR, GERENTE
     await x.query(`DROP DATABASE \`${BD2}\``); await x.end();
   } finally { process.env.DB_NAME = BD; }
 });

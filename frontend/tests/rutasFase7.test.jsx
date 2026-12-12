@@ -21,7 +21,7 @@ describe('Rutas Fase 7', () => {
   it('«/» es pública: muestra la página de inicio sin sesión (no redirige a login)', async () => {
     irA('/');
     render(<App />);
-    expect(await screen.findByRole('heading', { level: 1, name: /gestiona tus cursos/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /toda la formación de tu organización/i })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/');
   });
   it('/acerca-de sin sesión redirige a /login', async () => {

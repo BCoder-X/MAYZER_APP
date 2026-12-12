@@ -1,6 +1,6 @@
 /**
  * tests/lanzamiento.test.jsx
- * Verifica los requisitos de publicación: versión de lanzamiento única (1.0.0.0), créditos,
+ * Verifica los requisitos de publicación: versión única y coherente (2.0.0.0), créditos,
  * página pública de ayuda/privacidad y ausencia de fuentes externas.
  */
 import { describe, it, expect } from 'vitest';
@@ -48,7 +48,7 @@ describe('Créditos', () => {
 describe('Página pública /ayuda', () => {
   it('se muestra sin sesión con ayuda, versión, privacidad, condiciones y contacto', () => {
     render(<MemoryRouter initialEntries={['/ayuda']}><Ayuda /></MemoryRouter>);
-    expect(screen.getAllByText(/1\.0\.0\.0/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/2\.0\.0\.0/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Política de privacidad y tratamiento/i)).toBeTruthy();
     expect(screen.getAllByText(/Condiciones de uso/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Contacto: consultas/i)).toBeTruthy();

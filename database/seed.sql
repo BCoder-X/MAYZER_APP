@@ -22,7 +22,8 @@ USE mayzer_db;
 INSERT INTO rol (id, nombre) VALUES
   (1, 'ADMIN'),
   (2, 'INSTRUCTOR'),
-  (3, 'SUPERVISOR')
+  (3, 'SUPERVISOR'),
+  (4, 'GERENTE')
 ON DUPLICATE KEY UPDATE nombre = VALUES(nombre);
 
 INSERT INTO solicitud_estado (id, nombre) VALUES
@@ -97,6 +98,20 @@ WHERE NOT EXISTS (SELECT 1 FROM ciudad WHERE nombre = 'Candelaria' AND departame
 
 SET @ciudad_palmira := (SELECT id FROM ciudad WHERE nombre = 'Palmira' AND departamento = 'Valle del Cauca' AND pais = 'Colombia');
 SET @ciudad_cali := (SELECT id FROM ciudad WHERE nombre = 'Cali' AND departamento = 'Valle del Cauca' AND pais = 'Colombia');
+-- Compañías de demostración (cada sede = cuenta institucional pertenece a una compañía)
+INSERT INTO compania (nombre, tipo, plan, cuentas_contratadas, activo)
+SELECT 'Compañía Demo Valle', 'EMPRESARIAL', 'EMPRESARIAL', 5, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM compania WHERE nombre = 'Compañía Demo Valle');
+SET @comp_valle := (SELECT id FROM compania WHERE nombre = 'Compañía Demo Valle');
+INSERT INTO compania (nombre, tipo, plan, cuentas_contratadas, activo)
+SELECT 'Compañía Demo Cali', 'EMPRESARIAL', 'INSTITUCIONAL', 1, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM compania WHERE nombre = 'Compañía Demo Cali');
+SET @comp_cali := (SELECT id FROM compania WHERE nombre = 'Compañía Demo Cali');
+-- Gerente empresarial de demostración (solo consulta la compañía «valle»)
+INSERT INTO usuario (nombre_completo, nombre_usuario, email, contrasena_hash, rol_id, sede_id, compania_id)
+SELECT 'Gerente Demo Valle', 'gerente_valle', 'gerente_valle@mayzer.test', '$2b$12$iJt8VuiI9oPwadM09o6xo.mEuynof23JqxWn91Ra9wyUydw/qHJ4e', 4, NULL, @comp_valle FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM usuario WHERE nombre_usuario = 'gerente_valle' OR email = 'gerente_valle@mayzer.test');
+
 -- Empresas / entidades solicitantes (globales)
 INSERT INTO empresa (nombre, nit, direccion, telefono, tipo_entidad, email, nombre_contacto, cargo_contacto, ciudad_id)
 SELECT 'Constructora Andina SAS', '900100001', 'Calle 10 # 20-30', '3001112233', 'empresa', 'contacto@900100001.test', 'Responsable SST', 'Coordinador', @ciudad_palmira FROM DUAL
@@ -113,20 +128,20 @@ SET @emp_900100003 := (SELECT id FROM empresa WHERE nit = '900100003');
 
 -- Supervisor global (sin sede)
 INSERT INTO usuario (nombre_completo, nombre_usuario, email, contrasena_hash, rol_id, sede_id)
-SELECT 'Supervisor Global', 'superadmin', 'superadmin@mayzer.test', '$2a$12$v2pVvqm/1BjT44.VoV9tXuBbzq1a2G5H9/tJOIP7XgC6MbjDg1J.W', 3, NULL FROM DUAL
+SELECT 'Supervisor Global', 'superadmin', 'superadmin@mayzer.test', '$2b$12$iJt8VuiI9oPwadM09o6xo.mEuynof23JqxWn91Ra9wyUydw/qHJ4e', 3, NULL FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM usuario WHERE nombre_usuario = 'superadmin' OR email = 'superadmin@mayzer.test');
 
 -- ═══ Sede Centro ═══
-INSERT INTO sede (ciudad_id, nombre, direccion, telefono, email, activo)
-SELECT @ciudad_palmira, 'Sede Centro', 'Calle 40 # 27-267', '6020000000', 'centro@mayzer.test', 1 FROM DUAL
+INSERT INTO sede (ciudad_id, nombre, direccion, telefono, email, activo, compania_id)
+SELECT @ciudad_palmira, 'Sede Centro', 'Calle 40 # 27-267', '6020000000', 'centro@mayzer.test', 1, @comp_valle FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM sede WHERE ciudad_id = @ciudad_palmira AND nombre = 'Sede Centro');
 SET @sede_centro := (SELECT id FROM sede WHERE ciudad_id = @ciudad_palmira AND nombre = 'Sede Centro');
 INSERT INTO usuario (nombre_completo, nombre_usuario, email, contrasena_hash, rol_id, sede_id)
-SELECT 'Marta Lucía Ortiz', 'admin_centro1', 'admin_centro1@mayzer.test', '$2a$12$v2pVvqm/1BjT44.VoV9tXuBbzq1a2G5H9/tJOIP7XgC6MbjDg1J.W', 1, @sede_centro FROM DUAL
+SELECT 'Marta Lucía Ortiz', 'admin_centro1', 'admin_centro1@mayzer.test', '$2b$12$iJt8VuiI9oPwadM09o6xo.mEuynof23JqxWn91Ra9wyUydw/qHJ4e', 1, @sede_centro FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM usuario WHERE nombre_usuario = 'admin_centro1' OR email = 'admin_centro1@mayzer.test');
 SET @adm_centro := (SELECT id FROM usuario WHERE nombre_usuario = 'admin_centro1');
 INSERT INTO usuario (nombre_completo, nombre_usuario, email, contrasena_hash, rol_id, sede_id)
-SELECT 'Julián Esteban Mora', 'ins_centro1', 'ins_centro1@mayzer.test', '$2a$12$v2pVvqm/1BjT44.VoV9tXuBbzq1a2G5H9/tJOIP7XgC6MbjDg1J.W', 2, @sede_centro FROM DUAL
+SELECT 'Julián Esteban Mora', 'ins_centro1', 'ins_centro1@mayzer.test', '$2b$12$iJt8VuiI9oPwadM09o6xo.mEuynof23JqxWn91Ra9wyUydw/qHJ4e', 2, @sede_centro FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM usuario WHERE nombre_usuario = 'ins_centro1' OR email = 'ins_centro1@mayzer.test');
 SET @usr_ins_centro1 := (SELECT id FROM usuario WHERE nombre_usuario = 'ins_centro1');
 INSERT INTO instructor (usuario_id, especialidad, experiencia_anios, horas_maximas, telefono, color)
@@ -134,7 +149,7 @@ SELECT @usr_ins_centro1, 'Trabajo seguro en alturas', 5, 40, '3000001000', '#FF6
 WHERE NOT EXISTS (SELECT 1 FROM instructor WHERE usuario_id = @usr_ins_centro1);
 SET @ins_centro0 := (SELECT id FROM instructor WHERE usuario_id = @usr_ins_centro1);
 INSERT INTO usuario (nombre_completo, nombre_usuario, email, contrasena_hash, rol_id, sede_id)
-SELECT 'Paola Andrea Vélez', 'ins_centro2', 'ins_centro2@mayzer.test', '$2a$12$v2pVvqm/1BjT44.VoV9tXuBbzq1a2G5H9/tJOIP7XgC6MbjDg1J.W', 2, @sede_centro FROM DUAL
+SELECT 'Paola Andrea Vélez', 'ins_centro2', 'ins_centro2@mayzer.test', '$2b$12$iJt8VuiI9oPwadM09o6xo.mEuynof23JqxWn91Ra9wyUydw/qHJ4e', 2, @sede_centro FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM usuario WHERE nombre_usuario = 'ins_centro2' OR email = 'ins_centro2@mayzer.test');
 SET @usr_ins_centro2 := (SELECT id FROM usuario WHERE nombre_usuario = 'ins_centro2');
 INSERT INTO instructor (usuario_id, especialidad, experiencia_anios, horas_maximas, telefono, color)
@@ -209,11 +224,11 @@ SELECT @emp_900100001, @cur_centro0, @sede_centro, 2, 'Sede Centro · Solicitud 
 WHERE NOT EXISTS (SELECT 1 FROM solicitud WHERE sede_id = @sede_centro AND observaciones = 'Sede Centro · Solicitud para personal operativo.');
 SET @sol_centro0 := (SELECT id FROM solicitud WHERE sede_id = @sede_centro AND observaciones = 'Sede Centro · Solicitud para personal operativo.');
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_centro0, 'Juan', 'David', 'Martínez', 'López', 'Juan David Martínez López', 'CC', 'enc:v2:5abe2a0f541b7d29bfd13c77:b03616ab49f08a431be3d7451a5638ee:a40582f5cf95a1d8257d', 'b21853654231f5ae9982494e17a4f9de8789610545d58972702eec3668360cdf', 'enc:v2:77596bff2772ea29a4a2045b:80da387e1d9bf031f3bad89bdf0003e4:6df12ff5e69ecd9933223b9475e5f862e9f4aca3b9280c101884', 'enc:v2:0439c42e91e3e7ba7a8880c6:0f926aa56f9aee70cdd63416c1a288d0:26d265ae85f71caf4ae4', '1981-02-11', 1, 'doc_0_demo0001.pdf', NULL, NULL, NULL FROM DUAL
+SELECT @sol_centro0, 'Juan', 'David', 'Martínez', 'López', 'Juan David Martínez López', 'CC', 'enc:v2:e2af9e6234b5b1345eb378bc:11c096a8d3b8a1ea2315943c5defdc9b:afeb05f4e99b6bfcc041', 'b21853654231f5ae9982494e17a4f9de8789610545d58972702eec3668360cdf', 'enc:v2:6aa2cc83a329ef0f16455bf7:603183deaf3642b3d57e8669b9ded673:c8ef1c253a312ff763f3b3916105007b788ce2bcb9733ca0fe09', 'enc:v2:b411b3ca217a18c7cb9ee35b:5e37c4fc6563a8fb476e837500d0dadc:0688729a190a29a708ae', '1981-02-11', 1, 'doc_0_demo0001.pdf', NULL, NULL, NULL FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = 'b21853654231f5ae9982494e17a4f9de8789610545d58972702eec3668360cdf');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = 'b21853654231f5ae9982494e17a4f9de8789610545d58972702eec3668360cdf' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'A+', 'enc:v2:9c25fb834235aa518d032085:e03ac3c2f6a80aa201ebaca3953210fb:c17cff7bc5543c8ceffe3b', 'enc:v2:19311b058c7e9b83982c95b5:33179fef4142ad9bfb14b387479916d1:9dff08477cab4698', 'enc:v2:19c8d991efd6f3045eacb969:755faf0051def32c1218de70c6b540d1:032b3eb32970d9', 'enc:v2:3446e977f312e4029eeee006:bb3f2747ba60320bec7dbe0c5ce093d5:1d81adabae99ac' FROM DUAL
+SELECT @asp, 'A+', 'enc:v2:db0a7556e53cd6d188acf7c8:c4699ac66d225bb031f58b0f4c519d4e:c699edfca5389a82fab928', 'enc:v2:94ffe86dd4e1e12432361222:9826d6870d72a077598150fe435ae8be:fa2d2c581c88da70', 'enc:v2:8ad72df2dff4adfd1b71e91e:b25cb92bdf75881db6f8e82d100700e8:ad0957bcae89ad', 'enc:v2:4101dd617cac3f06716b7bc3:47b1d97ea19be0836d54e828da93f6c2:c92ca2494362b7' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -222,11 +237,11 @@ INSERT INTO aspirante_laboral (aspirante_id, empresa_id, nivel_academico, cargo,
 SELECT @asp, @emp_900100001, 'Tecnólogo', 'Operario', 'Operaciones', 'Agroindustrial', 'Contrato laboral' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_laboral WHERE aspirante_id = @asp);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_centro0, 'Valentina', 'María', 'Gómez', 'Ruiz', 'Valentina María Gómez Ruiz', 'CC', 'enc:v2:bb82dd55d6aa920b8cb2e160:7f5255da49e598c1194803b2ff87854b:b874a1b5855191f6c39b', '747f8dfde68ae88a05a83e63f7e2701a5ad939fcdd37ba328e983d2404b3d233', 'enc:v2:dde4dc022be15fc4eee2e2d1:0ded1b83562ea0249d239a1035afb1a3:1e97ffb23f8fbe6e421e619ffe83e4c090acffe29f290c978d048e23', 'enc:v2:c9aefdbe35a32b45b7b83523:44d38ab4807422b360e443eca32c5533:c875a2c1cfa41e9a3e2c', '1982-03-12', 2, 'doc_0_demo0002.pdf', NULL, @adm_centro, NOW() FROM DUAL
+SELECT @sol_centro0, 'Valentina', 'María', 'Gómez', 'Ruiz', 'Valentina María Gómez Ruiz', 'CC', 'enc:v2:e839068bf22d465713afb7c3:6c589572e62e3c732248664e09b85b77:9b8b764955d5ae65332c', '747f8dfde68ae88a05a83e63f7e2701a5ad939fcdd37ba328e983d2404b3d233', 'enc:v2:bdc7b73ad63e8d8f6e92c6ca:c72ca91e4d8d41717bb7a3f511fa9fb8:be65f883562a196c28b3358a536f7529593941e496bee50cc1cbdfbc', 'enc:v2:bb0211a4ab33c78216f5d066:bf6a5476969808d9d5f45e695519438c:63deecb0d3206cfa888e', '1982-03-12', 2, 'doc_0_demo0002.pdf', NULL, @adm_centro, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = '747f8dfde68ae88a05a83e63f7e2701a5ad939fcdd37ba328e983d2404b3d233');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = '747f8dfde68ae88a05a83e63f7e2701a5ad939fcdd37ba328e983d2404b3d233' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'B+', 'enc:v2:a35f480ee28fcb01fbe28f9b:476f0208d46c5a2678ffc21d9ac9651a:55b18b4e5f34c1c8936a79', 'enc:v2:e6c98ca558ce37f9868bb4cd:4f5a5d12ccff5fd25c32a9809fc21635:f546348f8e77d27b', 'enc:v2:ac8eb8ca0a006ee616e6dd57:a1dae14126f420b3928eb7d42e17ef9e:d269b5c1e0284e', 'enc:v2:672c63010cb7ee8df2d88949:3f3ce7bbc9ab09ff125de427dbe22b99:41a7b8a3cb4472' FROM DUAL
+SELECT @asp, 'B+', 'enc:v2:e0da937a8b69736a114f3831:4d42273a0792133efaf257f4674f0b49:5c238008a822f6dd5c0939', 'enc:v2:56e844b1f7ade1a6de60fc6a:abe690d9c1cf07330b5fa624ccec99d6:3060e20eabc2e366', 'enc:v2:16d274c0eb52d2aaaeb86aa9:db3ef9ccda474f0807941b911619a374:224c0de2d15209', 'enc:v2:f590daac984126c4d14deaac:4c0f3a09e976a7da5143f600a7536245:17f236c41879fd' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -239,11 +254,11 @@ SELECT @emp_900100002, @cur_centro1, @sede_centro, 2, 'Sede Centro · Capacitaci
 WHERE NOT EXISTS (SELECT 1 FROM solicitud WHERE sede_id = @sede_centro AND observaciones = 'Sede Centro · Capacitación para trabajadores de campo.');
 SET @sol_centro1 := (SELECT id FROM solicitud WHERE sede_id = @sede_centro AND observaciones = 'Sede Centro · Capacitación para trabajadores de campo.');
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_centro1, 'Andrés', '', 'Ramírez', 'Cruz', 'Andrés Ramírez Cruz', 'CC', 'enc:v2:0bb50cfcbbbd760c65d5ee43:2d9f6e3a43a2ce753137f12e4898c702:ece67b0bb5ad6ea5628b', 'c512e9c49649b7f5fe870af150707ef7dd76b9ea63fd427372eb17f5008f5142', 'enc:v2:890bcda4e0cc6325f47a8904:7c79592e237be3be900595f249c680b6:817aa13e98da26e6d771d3a3e2e8d2851c911f45f56bca7e2ec4e7', 'enc:v2:9ec38223bbc97f3dd1f0ad83:dba0eb6e5f048a6ff9593fa607e41751:5d64d08ba1c64e492cdf', '1983-04-13', 3, 'doc_0_demo0003.pdf', NULL, @adm_centro, NOW() FROM DUAL
+SELECT @sol_centro1, 'Andrés', '', 'Ramírez', 'Cruz', 'Andrés Ramírez Cruz', 'CC', 'enc:v2:3d9180ed26fbaa799cfa366c:852f27698a36fcb4511b982dcc300bf1:a27637cbcae925ad4fe2', 'c512e9c49649b7f5fe870af150707ef7dd76b9ea63fd427372eb17f5008f5142', 'enc:v2:4d4f74d157c8975e31897281:d131dfcc0ea70f6fa5b8d37b3343fbc2:cfef0c95406b4ca6a3b03891592006d37dc23f96beebe1404bf0ff', 'enc:v2:d7bdf15c86893114aa1091ac:5fca34754843ab16fb424444df1c9970:329e86896576a4d1a0d0', '1983-04-13', 3, 'doc_0_demo0003.pdf', NULL, @adm_centro, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = 'c512e9c49649b7f5fe870af150707ef7dd76b9ea63fd427372eb17f5008f5142');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = 'c512e9c49649b7f5fe870af150707ef7dd76b9ea63fd427372eb17f5008f5142' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'O-', 'enc:v2:fdf2ccdd140822a84291dce5:39eeba82ca9f2245ae0733ebe7ac27b5:329dc3cb5bc2039ea08d8c', 'enc:v2:c8b964986d068d8486309c86:d35eb36b115e7d6212b030b15db0a8ea:26057a01adb28386', 'enc:v2:a502c4c482bc8c8c6c83a012:b26f56a8b1f3f6dc08116948e47a472f:2b41002f95ab73', 'enc:v2:96a164a90742afa72171745c:4ff804f55ed1094f98723dd2b773e273:f85a00740f8765' FROM DUAL
+SELECT @asp, 'O-', 'enc:v2:995881bb5ae7b08cb3783a43:81d5b5b95b9c038e201929bcce72a825:dac943c30037b98b212c77', 'enc:v2:c5ea8c07ddf5da101d50a72f:d9980176755224951eab79e742c307aa:cd93ed03fd71c19d', 'enc:v2:e594710a477bf546b4efd7ae:6346eddcaeae05333767f63216628f02:99638910a3e0d8', 'enc:v2:10188d14eb6e812109b5a61f:d0018b04f91ffb38f3b5cc6dd062e71c:8db386938b05ae' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -255,11 +270,11 @@ INSERT INTO inscripcion (aspirante_id, grupo_id, estado_id)
 SELECT @asp, @grp_centro2, 1 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM inscripcion WHERE aspirante_id = @asp AND grupo_id = @grp_centro2);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_centro1, 'Camila', 'Alejandra', 'Pérez', 'Moreno', 'Camila Alejandra Pérez Moreno', 'CC', 'enc:v2:a014d4fd4f89a122860871d6:2762824132c04b128df02e521dbc8040:c54c81c201cf6b3c4d9b', '264b73dae5593d28259658d271190560e220a491633e0449e19a939f6a659e7a', 'enc:v2:21a9026093d80629205e8d2c:a3b4137e856e8c0b093b78bc2f1a35b4:4e1a72cfcc10802190d050b5425c39530a423d95cfc31f8e41', 'enc:v2:f542b7ca53255a1b2104f447:7881750ce54ed445540d0fb926a83d1c:9f4ee8695570231e87ea', '1984-05-14', 3, 'doc_0_demo0004.pdf', NULL, @adm_centro, NOW() FROM DUAL
+SELECT @sol_centro1, 'Camila', 'Alejandra', 'Pérez', 'Moreno', 'Camila Alejandra Pérez Moreno', 'CC', 'enc:v2:2da143628269e3a4809a2d80:ed1cbf4a54e39c204fe54b678008d826:2fe1be6eac8eb65b1cc2', '264b73dae5593d28259658d271190560e220a491633e0449e19a939f6a659e7a', 'enc:v2:f9e92d301a08d05d8e4a2bc9:53c352a222d40fcafb7e55e52e55e856:5a69335e9ff1682d369883d40e514525105deec23106d3f8c7', 'enc:v2:db2cbaae1499d59d5173ca24:ce4305148dcad4f8fb6d1ea8b47811ed:33f31ef7a7bce7a2941c', '1984-05-14', 3, 'doc_0_demo0004.pdf', NULL, @adm_centro, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = '264b73dae5593d28259658d271190560e220a491633e0449e19a939f6a659e7a');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = '264b73dae5593d28259658d271190560e220a491633e0449e19a939f6a659e7a' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'AB+', 'enc:v2:886668906481f7c220dd9637:1e411707a12b344d756b5c96a97731cb:3d2d41af2c293896700f82', 'enc:v2:b7fae37d9e1f2a235ae1dbc6:8c2254610f6b9b0b7a940463b875bce8:f8b21f093589cd61', 'enc:v2:7385dec32c6e1d605f4c2ba6:7864b27f9c352ed7aaca64b90e1eb406:594765fc81dafd', 'enc:v2:33e831e6390e3aa9c6a2b5e8:4689fc3db6cedf2ee2b6f605323c861d:ed44298ad76663fa83291acd3b6116' FROM DUAL
+SELECT @asp, 'AB+', 'enc:v2:137298c989a24749f7007b7e:1666fd7223c66826ad8c217e814f0136:a618672e867c8664efc65a', 'enc:v2:47ae54f46e5e07acbe4b55a7:b7339729052aab6213f15c0f2183b801:76655e767b9d92d2', 'enc:v2:727daae74b69efd8e0b5dc20:ad4b6e0c4f96af23adc4f77a7b7c1562:549c59fdbe21ea', 'enc:v2:1adc26b013d6901d410ef0e7:8ddbf3acf613b8b4c4558bc0c1185a7b:d09a2f67e2c5e9b35ce176ec9f95f8' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -275,11 +290,11 @@ SELECT @emp_900100003, @cur_centro2, @sede_centro, 4, 'Sede Centro · Reentrenam
 WHERE NOT EXISTS (SELECT 1 FROM solicitud WHERE sede_id = @sede_centro AND observaciones = 'Sede Centro · Reentrenamiento del personal de mantenimiento.');
 SET @sol_centro2 := (SELECT id FROM solicitud WHERE sede_id = @sede_centro AND observaciones = 'Sede Centro · Reentrenamiento del personal de mantenimiento.');
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_centro2, 'Sebastián', '', 'Torres', 'Vargas', 'Sebastián Torres Vargas', 'CC', 'enc:v2:d5a709b91920945988c7f7d4:0fbc566c899f87cdb2e6ee6edbf900c6:9f47522c1498ac831fe7', 'f22af5ad008b27409d4d5bfb015fe6fcc152c5bece7b8e06cd2b18766e72d5c5', 'enc:v2:6e2a3153324e3d7b6230c152:fb01a5971002778d9206987b6ed55e56:7a78b19dfe8dd4f40c79542bc132b40310e52be9628b11c60dd23826fa', 'enc:v2:812af33473dc8ba8ffe40351:8c361ff8ad99473fd4e1da73fb28e61b:b830d9d062c68a32c7fc', '1985-06-15', 3, 'doc_0_demo0005.pdf', NULL, @adm_centro, NOW() FROM DUAL
+SELECT @sol_centro2, 'Sebastián', '', 'Torres', 'Vargas', 'Sebastián Torres Vargas', 'CC', 'enc:v2:aaf4c172c9a1a47607563f53:d314b29eb45c7218d4df71cdb77ff244:6f3675f1b1dce578000d', 'f22af5ad008b27409d4d5bfb015fe6fcc152c5bece7b8e06cd2b18766e72d5c5', 'enc:v2:e7b5a6b001446746d4348d4c:471d5f5de021af2b3de2221c3a62bc3e:39434c9d7857676e38df82acadb8b9db13645af10fa09f4df6d555a22d', 'enc:v2:4cfcf5a40cbcbadcb6509856:d36e34e45153d8c146c8a1d6ee083964:18da7a933b46efcea6ae', '1985-06-15', 3, 'doc_0_demo0005.pdf', NULL, @adm_centro, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = 'f22af5ad008b27409d4d5bfb015fe6fcc152c5bece7b8e06cd2b18766e72d5c5');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = 'f22af5ad008b27409d4d5bfb015fe6fcc152c5bece7b8e06cd2b18766e72d5c5' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'O+', 'enc:v2:f239c0c93713ca3862453a6f:bc97743db7a2f1dc250eff0e4452b53e:fed2c573d7e19be48e8339', 'enc:v2:a91de4b57d55a5f4c54a6f78:fdda8b3f6696b249b8eb4b36a33b8b51:e4a47cbdf42bc0ac', 'enc:v2:14e924eece69dccb7677fd63:59f1b6449d972f1ae6ea188527c7a9b6:e6d8e689a66006', 'enc:v2:21f92b1d3ac88a059ad7d3ef:1bcb4e9dd90f7398fe4030066d869088:85e56642e7629c' FROM DUAL
+SELECT @asp, 'O+', 'enc:v2:e82b013b2ad706318abb7846:d0fef3db4d15b2ec4cbd1f918426e5f5:215efb4e91b7740eb5ab84', 'enc:v2:d4eb07769a542ca591a91676:99b268d12e1aefa998a45b8fcde3277e:dfe7236311f95162', 'enc:v2:4a3b7a5cb2742e9b5601538e:9d7ee69b8b3ec84ddd1e45e15933fddc:c816e7b4c6915f', 'enc:v2:f2a38bfb7c9f833551d2636f:2cd7b38dccba99196f053f00644fa6ac:5f095c940a7f34' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -291,11 +306,11 @@ INSERT INTO inscripcion (aspirante_id, grupo_id, estado_id)
 SELECT @asp, @grp_centro3, 2 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM inscripcion WHERE aspirante_id = @asp AND grupo_id = @grp_centro3);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_centro2, 'Natalia', 'Sofía', 'Castro', 'Díaz', 'Natalia Sofía Castro Díaz', 'CC', 'enc:v2:25362fc13dbf181b951594d6:a36440a81d65d698c098e4ce6e6b0841:7183aebe007d237a323d', '64f16039b6a10517fdf10eb82c7fe0dbbda82d49352210050ff6ff03b9b2edf7', 'enc:v2:02467bc124f518605efa469f:579e71051d12e558e143b6b61369d41c:bd6de62308414774dbac8621aa18099986c337e7e3f6bd2dc92810', 'enc:v2:1bd5ea8a9b3d4a4f1e966c89:76147b62052be3beed61f886a960a13f:ff417e821e6e7f618c01', '1986-07-16', 3, 'doc_0_demo0006.pdf', NULL, @adm_centro, NOW() FROM DUAL
+SELECT @sol_centro2, 'Natalia', 'Sofía', 'Castro', 'Díaz', 'Natalia Sofía Castro Díaz', 'CC', 'enc:v2:8593133251654ba3f5222e86:4cd342bf166c692b8d5f09e5b5e50d07:8bf29ec45902a34fec87', '64f16039b6a10517fdf10eb82c7fe0dbbda82d49352210050ff6ff03b9b2edf7', 'enc:v2:18f2d47ed3e67c838c6d68fc:7b296d92fc98e8158d59dbc31b869498:327eb59289725926e95fc4d6dcc39d3a77b7cbc520796fb66bf9aa', 'enc:v2:85a35197852ec53f3505d363:251eeadb78f7fcfdacd7fd91088e6299:2bddb493cd2d64579cc3', '1986-07-16', 3, 'doc_0_demo0006.pdf', NULL, @adm_centro, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = '64f16039b6a10517fdf10eb82c7fe0dbbda82d49352210050ff6ff03b9b2edf7');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = '64f16039b6a10517fdf10eb82c7fe0dbbda82d49352210050ff6ff03b9b2edf7' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'A+', 'enc:v2:af2e21194f2c4fb27d58205b:be1a9ac18dd72197c4d8bfb017eee3e0:9d702f25434b38d15bb257', 'enc:v2:e6d4a51eabfa76073009a6c8:bb2bcdf70df7168eb762debf6ba9c97e:19918fae01fa53ad', 'enc:v2:5a209e18ca5befab56957d3b:9b6eace48b31dcd6d3e3747ea373e252:83db3b09f468cf', 'enc:v2:857c6918bbdd4c0659c32dce:206f57e64fb08d5714f616174eab5f32:151076cf0785c2' FROM DUAL
+SELECT @asp, 'A+', 'enc:v2:561ef3b754e7dcaebc1a4544:d0aafaa5e4e114ab31c64a0d670a8f0c:ffe0bba198f5ed43b91b27', 'enc:v2:aeb70f3d5f993ef53c1aa0e9:27f063e5913616279aad0568214faa83:86abaf7a29758e3e', 'enc:v2:2c8c8dfa4c116df29f073f5c:8381ed8a48a4baa5c52ddeb45df4fdad:7a1defb2d569ea', 'enc:v2:9080af2f7822ab0edb4ee3db:5fbbd30d9180f563481407663bdf9f92:ad235d6490a05a' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -307,11 +322,11 @@ INSERT INTO inscripcion (aspirante_id, grupo_id, estado_id)
 SELECT @asp, @grp_centro3, 3 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM inscripcion WHERE aspirante_id = @asp AND grupo_id = @grp_centro3);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_centro2, 'Óscar', '', 'Muñoz', 'Peña', 'Óscar Muñoz Peña', 'CC', 'enc:v2:71305f7e65ac126d286c216d:a101e74ac1e1b3c804206cc923489aee:84a262c5297d873845f1', '6df6bf4bb3a9aee50172f587aaa10513a3a3c213ed8a54d8b930197dc9b4c6ea', 'enc:v2:a1cdef998a12cf894c056d17:81853713bb7ac939a769a41d8617204a:5d6bfca4e39bc9632ee7651214e06ab3c5e4b399f5553536', 'enc:v2:5c4f5da1607fc3c67b6fb9a4:010b05ec3ab9f062ec8be4e412d0cac9:a38d66132f1aab57eab7', '1987-08-17', 4, 'doc_0_demo0007.pdf', 'No presenta el examen médico ocupacional exigido.', @adm_centro, NOW() FROM DUAL
+SELECT @sol_centro2, 'Óscar', '', 'Muñoz', 'Peña', 'Óscar Muñoz Peña', 'CC', 'enc:v2:ee16e5803a0d210f36c6103a:450d5803e23cd60ff46cd6aaa59f4a13:5d3720f091feae2c7bed', '6df6bf4bb3a9aee50172f587aaa10513a3a3c213ed8a54d8b930197dc9b4c6ea', 'enc:v2:7e40253ce383eb885fe474f7:e7537b666dbcf3e6760d27d5dc8e31e3:8e10ef94a6510194bdb4400e6ca2d2b19ea439b98449dbf5', 'enc:v2:d10c13aaf117d78db7c5562e:c161e27cd258c6daa03a98dcdf6f249f:b3f558564890d5c9ec42', '1987-08-17', 4, 'doc_0_demo0007.pdf', 'No presenta el examen médico ocupacional exigido.', @adm_centro, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = '6df6bf4bb3a9aee50172f587aaa10513a3a3c213ed8a54d8b930197dc9b4c6ea');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = '6df6bf4bb3a9aee50172f587aaa10513a3a3c213ed8a54d8b930197dc9b4c6ea' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'B+', 'enc:v2:937f1523986ebeaeaad83f17:df9b36ba138a0933a0fc18887f71b069:2f8984ef49017d6da4937a', 'enc:v2:dfeafa9e0616a3a7c5312d48:ecb00eaa15f0c390f689f6bb3675b804:08d42d294d2cf443', 'enc:v2:251a7904dc17b29d803c8da5:a0a9157b343a8138b63c1ef428904dea:f4597e4b528e47', 'enc:v2:da74d4db72f646bb779c06a3:7a9b46c438138a9fbcc096b321700073:3c53d30ba050bc' FROM DUAL
+SELECT @asp, 'B+', 'enc:v2:a675f36d8a6c827b88d05c22:a67de158ab7d21e8ef38e6cebe942f21:0ec6922dda57c4e9338d5c', 'enc:v2:dc83f1ac342ff80abfb715f4:07e84796701648293443930a8993419b:881b7139423abcca', 'enc:v2:2f4610102aae5e89eeceea97:2697158715bc92e23a1447bb325e0526:2480f77fc0e937', 'enc:v2:317ec76c56731cf4dedc2ed1:ec026d94756684d22ae0d276fc75d2bf:914d49a9f80a5b' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -320,11 +335,11 @@ INSERT INTO aspirante_laboral (aspirante_id, empresa_id, nivel_academico, cargo,
 SELECT @asp, @emp_900100003, 'Tecnólogo', 'Operario', 'Operaciones', 'Agroindustrial', 'Contrato laboral' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_laboral WHERE aspirante_id = @asp);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_centro2, 'Daniela', 'Isabel', 'Hincapié', 'Ñañez', 'Daniela Isabel Hincapié Ñañez', 'CC', 'enc:v2:e7a95e37d682fc69eed32f00:720462f04c7bd2f2662f856c1bf9b309:05a19e64dfc79ba3cd78', '7c694fc64b0a56ffd64497a17a0ad711cdf23387013b3710f46ba57e7af9f413', 'enc:v2:5c2f14e3fc58e819c228b39a:bb514ad8f29123f0edbb68a5552ef16f:2789e095ee22c6ac62b69724068828dc2788eed182b498ba53f115bf62', 'enc:v2:cb051913a11c60e8de30337c:81747387d5fc8b13f055bc89d02178a3:79eb7de86ab243a93f68', '1988-09-18', 1, 'doc_0_demo0008.pdf', NULL, NULL, NULL FROM DUAL
+SELECT @sol_centro2, 'Daniela', 'Isabel', 'Hincapié', 'Ñañez', 'Daniela Isabel Hincapié Ñañez', 'CC', 'enc:v2:e2b18c847f1f154096ee8177:249f0f6696785ebb9cde575ea0caff98:470ab0d7365cd7ac433f', '7c694fc64b0a56ffd64497a17a0ad711cdf23387013b3710f46ba57e7af9f413', 'enc:v2:283cdbb6666882c62d0b9db6:e3ef27123645111c3b604b9a25ebc2f5:be1cf2bda4f5ed62453de4f7212794e43671a9bb96bc21b2f8cf692183', 'enc:v2:00bde6019111e811a102d48d:dd0e8f010ced8fb250eae3cf4c54f39f:1400a320655ccd7f237c', '1988-09-18', 1, 'doc_0_demo0008.pdf', NULL, NULL, NULL FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = '7c694fc64b0a56ffd64497a17a0ad711cdf23387013b3710f46ba57e7af9f413');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = '7c694fc64b0a56ffd64497a17a0ad711cdf23387013b3710f46ba57e7af9f413' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'O-', 'enc:v2:457e38eb45b04e022a35c754:3e71baed98590eab5f038f817e2c0da8:1800c6f2d50bd3137b813b', 'enc:v2:511d932d1f6709b408db9c23:7e66f530aaabcc554ab07618e4a133f2:7eddee05e9534dcd', 'enc:v2:65124317d88f75cc8e9f4a69:f14cebea0fbbf61e55007bb18269d1ff:026345ef78e906', 'enc:v2:2935b3f57456e083a23c63c7:16cfb054621b2feb74bfe82626f0318b:269c599923417656dd2bac5846ab6c' FROM DUAL
+SELECT @asp, 'O-', 'enc:v2:00811df2d17086039bf85a86:15d07b18dc834772729bfe2657eecdc1:f8b316577a3653e3bc8bda', 'enc:v2:fdb289d6b9d66634bb67593a:29e20f95829f160f116ce84065ed1c93:1ddc65976fef8be2', 'enc:v2:12e27abce952d93a4e02e392:f2d00be9d6a415b7d52d9b4b944c54d9:18fdb307ee3aac', 'enc:v2:e193c1ec2448b2e04b2ebf3d:0c9a78142828a21fe83f40a0a310e28f:84099c7b599f9c9d03128e14e70e1a' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -340,16 +355,16 @@ SELECT 'solicitud', 'CREATE', @sol_centro0, @adm_centro, @sede_centro, NULL, JSO
 WHERE NOT EXISTS (SELECT 1 FROM auditoria_log WHERE sede_id = @sede_centro AND user_agent = 'Seed/MAYZER');
 
 -- ═══ Sede Norte ═══
-INSERT INTO sede (ciudad_id, nombre, direccion, telefono, email, activo)
-SELECT @ciudad_palmira, 'Sede Norte', 'Carrera 28 # 18-55', '6020000000', 'norte@mayzer.test', 1 FROM DUAL
+INSERT INTO sede (ciudad_id, nombre, direccion, telefono, email, activo, compania_id)
+SELECT @ciudad_palmira, 'Sede Norte', 'Carrera 28 # 18-55', '6020000000', 'norte@mayzer.test', 1, @comp_valle FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM sede WHERE ciudad_id = @ciudad_palmira AND nombre = 'Sede Norte');
 SET @sede_norte := (SELECT id FROM sede WHERE ciudad_id = @ciudad_palmira AND nombre = 'Sede Norte');
 INSERT INTO usuario (nombre_completo, nombre_usuario, email, contrasena_hash, rol_id, sede_id)
-SELECT 'Sandra Milena Cruz', 'admin_norte1', 'admin_norte1@mayzer.test', '$2a$12$v2pVvqm/1BjT44.VoV9tXuBbzq1a2G5H9/tJOIP7XgC6MbjDg1J.W', 1, @sede_norte FROM DUAL
+SELECT 'Sandra Milena Cruz', 'admin_norte1', 'admin_norte1@mayzer.test', '$2b$12$iJt8VuiI9oPwadM09o6xo.mEuynof23JqxWn91Ra9wyUydw/qHJ4e', 1, @sede_norte FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM usuario WHERE nombre_usuario = 'admin_norte1' OR email = 'admin_norte1@mayzer.test');
 SET @adm_norte := (SELECT id FROM usuario WHERE nombre_usuario = 'admin_norte1');
 INSERT INTO usuario (nombre_completo, nombre_usuario, email, contrasena_hash, rol_id, sede_id)
-SELECT 'Diego Armando Páez', 'ins_norte1', 'ins_norte1@mayzer.test', '$2a$12$v2pVvqm/1BjT44.VoV9tXuBbzq1a2G5H9/tJOIP7XgC6MbjDg1J.W', 2, @sede_norte FROM DUAL
+SELECT 'Diego Armando Páez', 'ins_norte1', 'ins_norte1@mayzer.test', '$2b$12$iJt8VuiI9oPwadM09o6xo.mEuynof23JqxWn91Ra9wyUydw/qHJ4e', 2, @sede_norte FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM usuario WHERE nombre_usuario = 'ins_norte1' OR email = 'ins_norte1@mayzer.test');
 SET @usr_ins_norte1 := (SELECT id FROM usuario WHERE nombre_usuario = 'ins_norte1');
 INSERT INTO instructor (usuario_id, especialidad, experiencia_anios, horas_maximas, telefono, color)
@@ -357,7 +372,7 @@ SELECT @usr_ins_norte1, 'Trabajo seguro en alturas', 5, 40, '3000001010', '#FF67
 WHERE NOT EXISTS (SELECT 1 FROM instructor WHERE usuario_id = @usr_ins_norte1);
 SET @ins_norte0 := (SELECT id FROM instructor WHERE usuario_id = @usr_ins_norte1);
 INSERT INTO usuario (nombre_completo, nombre_usuario, email, contrasena_hash, rol_id, sede_id)
-SELECT 'Lorena Patricia Sanz', 'ins_norte2', 'ins_norte2@mayzer.test', '$2a$12$v2pVvqm/1BjT44.VoV9tXuBbzq1a2G5H9/tJOIP7XgC6MbjDg1J.W', 2, @sede_norte FROM DUAL
+SELECT 'Lorena Patricia Sanz', 'ins_norte2', 'ins_norte2@mayzer.test', '$2b$12$iJt8VuiI9oPwadM09o6xo.mEuynof23JqxWn91Ra9wyUydw/qHJ4e', 2, @sede_norte FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM usuario WHERE nombre_usuario = 'ins_norte2' OR email = 'ins_norte2@mayzer.test');
 SET @usr_ins_norte2 := (SELECT id FROM usuario WHERE nombre_usuario = 'ins_norte2');
 INSERT INTO instructor (usuario_id, especialidad, experiencia_anios, horas_maximas, telefono, color)
@@ -432,11 +447,11 @@ SELECT @emp_900100002, @cur_norte0, @sede_norte, 2, 'Sede Norte · Solicitud par
 WHERE NOT EXISTS (SELECT 1 FROM solicitud WHERE sede_id = @sede_norte AND observaciones = 'Sede Norte · Solicitud para personal operativo.');
 SET @sol_norte0 := (SELECT id FROM solicitud WHERE sede_id = @sede_norte AND observaciones = 'Sede Norte · Solicitud para personal operativo.');
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_norte0, 'Juan', 'David', 'Martínez', 'López', 'Juan David Martínez López', 'CC', 'enc:v2:be229e0b0011be941cfaf050:50ef77b34a2571aafebc2f35729d6533:a5404c1d7c7300623e2c', '2d072b1db4c194a53dd1818cf2f0abcd172b6945eea14bc5d5195025f86ace21', 'enc:v2:3491f20df8e85ce7fd0909b1:78327ddf70df9a92300ff3346b5ef3ab:baf81bb6719f4a82bbfdf24e32ed3fa78281e9f61fd8752c623c', 'enc:v2:24dc97717e41689472a03938:a0af03d6aaaf660f2dc0dc0ea92cfcb3:a5eae83c54a1162a4257', '1989-01-10', 1, 'doc_0_demo0009.pdf', NULL, NULL, NULL FROM DUAL
+SELECT @sol_norte0, 'Juan', 'David', 'Martínez', 'López', 'Juan David Martínez López', 'CC', 'enc:v2:7480374b2d70837f11046cc5:db81c442a1dba7c09e699288d8e4e592:a513d86a450634c6820d', '2d072b1db4c194a53dd1818cf2f0abcd172b6945eea14bc5d5195025f86ace21', 'enc:v2:01bc01a6397437246e499c6b:e726740bee8d17b329d3936afc6ab5a5:3aa6b99f5f0c25f2bc6d7157488967c7f5f9bb0501f3dabf0de6', 'enc:v2:54658774b712d92e99833b67:d5f3bca2f11b6321487f1fdd6dbccee7:6fe2ab098a2b26b61147', '1989-01-10', 1, 'doc_0_demo0009.pdf', NULL, NULL, NULL FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = '2d072b1db4c194a53dd1818cf2f0abcd172b6945eea14bc5d5195025f86ace21');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = '2d072b1db4c194a53dd1818cf2f0abcd172b6945eea14bc5d5195025f86ace21' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'AB+', 'enc:v2:be8f5958a13710c84894f824:52b6f21c3b6303dbfad1d327f9433675:6ec89bb57f1d5eb7465c2d', 'enc:v2:5cde61d67b34606d6141b72a:1c9236da7c8785b979cdd50cd9423665:8497e1a309e7216d', 'enc:v2:7cfc9eb5878fe8d52fd8bf5b:36a406a4da06f519f205cdbd3727ebb6:f5fe424b21afdb', 'enc:v2:5003b8447329fd00fc6409b6:c54153256a86eec6c0a2aed55d72f5d8:8b67f763d2b632' FROM DUAL
+SELECT @asp, 'AB+', 'enc:v2:1a20b4914d730792c949cc7e:516b5e53cfa30deb556be6e3d7043aba:68925308b17e54bcf14d7a', 'enc:v2:4ba8aa718f306ea4f3f7d1b7:9f42776a7fb28312e7f5fad5bd6605bd:c2112a2ef0a1667c', 'enc:v2:e063ee2e38f261ec2b12da95:66bd71415125fae8ef2060f6edbf6f2d:988ce34820f902', 'enc:v2:cc83fc46db850224ab0cdb0c:05b8fb200a71fd415be951f0cc34c168:aa68756cf20635' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -445,11 +460,11 @@ INSERT INTO aspirante_laboral (aspirante_id, empresa_id, nivel_academico, cargo,
 SELECT @asp, @emp_900100002, 'Técnico', 'Operario', 'Operaciones', 'Construcción', 'Contrato laboral' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_laboral WHERE aspirante_id = @asp);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_norte0, 'Valentina', 'María', 'Gómez', 'Ruiz', 'Valentina María Gómez Ruiz', 'CC', 'enc:v2:62a0c4b7d99fd638b5493d9e:a5c8a7531d9e9326257a70b8af44e47a:c36914a46780a5def4f8', 'd331374a11b61121278b2bbc42ec48dd3eb8f91d1f5d22aab25bd2ab6850c39e', 'enc:v2:1ad8ad809c9c890fbd067e15:fabd66487889d00f72fd6b47654fb903:0a57f404847b5d190776ee1ccd29eef87e288941657c7e0d30d9413c7a', 'enc:v2:76ea152b37d8ca6c167a2af9:cff3696634eb0c75defc41883bfa4bb1:026d786b22b46732b95b', '1990-02-11', 2, 'doc_0_demo0010.pdf', NULL, @adm_norte, NOW() FROM DUAL
+SELECT @sol_norte0, 'Valentina', 'María', 'Gómez', 'Ruiz', 'Valentina María Gómez Ruiz', 'CC', 'enc:v2:7f0d51552b96161d15ccc655:a482d56330060f67cdc471793e0fcc20:917e03dd2eb447d11684', 'd331374a11b61121278b2bbc42ec48dd3eb8f91d1f5d22aab25bd2ab6850c39e', 'enc:v2:3953a449b58c9530ebaf6e8b:89842dcf86bcdc44c4fc373e3f1f157c:b394ae495adc89f668d575e996baab846805b35de9575c1a39b40fab6d', 'enc:v2:8f8131550de54f027311f887:b6d220dac22becb6b9f1058dec321902:cd80c715139e44119714', '1990-02-11', 2, 'doc_0_demo0010.pdf', NULL, @adm_norte, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = 'd331374a11b61121278b2bbc42ec48dd3eb8f91d1f5d22aab25bd2ab6850c39e');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = 'd331374a11b61121278b2bbc42ec48dd3eb8f91d1f5d22aab25bd2ab6850c39e' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'O+', 'enc:v2:49e55e5d2f457b067a27b590:0f9571b66c605224581837012081a891:4b790db99d6a847ee433e3', 'enc:v2:92d2ac7d743e0b517fde7a6c:4dcc4939fd24806fdf073846fd23b018:af6e7cb4c2364d70', 'enc:v2:3ed30f38bd3ca7c5038f8fb6:a53fd1373da421f1b7e724a56cb5b837:cb1e8adac31594', 'enc:v2:ddeaa3e78d98d08d844c511f:27a6b026385ef6d58bb4a8f969c7d097:621cf0515731b1' FROM DUAL
+SELECT @asp, 'O+', 'enc:v2:835a7208b4cf077e66e97373:40ec4fe05587373dea67fa976287be04:3411ae30930553d9b1ece9', 'enc:v2:13c6575468449426ff745b3e:ca2560c892ca0cbfd7dd242952f1d0e1:ab1e8c58013411b9', 'enc:v2:30262c6d649c39e8eebbdc69:b94496a6c285f0ed2bdf93e96f58a784:2a025ee3390b6a', 'enc:v2:05d47292783d017c3f2965f7:0105f3d817f03f012a71e5ae3d7086a0:3e6bec453c8844' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -462,11 +477,11 @@ SELECT @emp_900100003, @cur_norte1, @sede_norte, 2, 'Sede Norte · Capacitación
 WHERE NOT EXISTS (SELECT 1 FROM solicitud WHERE sede_id = @sede_norte AND observaciones = 'Sede Norte · Capacitación para trabajadores de campo.');
 SET @sol_norte1 := (SELECT id FROM solicitud WHERE sede_id = @sede_norte AND observaciones = 'Sede Norte · Capacitación para trabajadores de campo.');
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_norte1, 'Andrés', '', 'Ramírez', 'Cruz', 'Andrés Ramírez Cruz', 'CC', 'enc:v2:f64e537649a28b8a57fb25e8:fbcecdb62b50a7bbecbb1dd9700e2a31:03123ef3f6d663a19d23', 'ea7496a331c7c4da643069928bce0458ae6f8b15086890c6c2ada6367b256aeb', 'enc:v2:084b5a7e941a008feb4385fe:870612c8a3e3bd34cee0fb398bf3f982:af7bde0970a163c9cf0ea60f9ef86ab757b20619102c63d5afd72aa2', 'enc:v2:cd7faf5af8a8720d5c5db006:1681829b1af272381e904e6bfcddd32f:2f0f9d89f9c2e4a7ae5a', '1991-03-12', 3, 'doc_0_demo0011.pdf', NULL, @adm_norte, NOW() FROM DUAL
+SELECT @sol_norte1, 'Andrés', '', 'Ramírez', 'Cruz', 'Andrés Ramírez Cruz', 'CC', 'enc:v2:446887a638b1e52bc38c34f8:4b73f08db8755378d90272d747c0b308:cc2df808b6e39d8b0a15', 'ea7496a331c7c4da643069928bce0458ae6f8b15086890c6c2ada6367b256aeb', 'enc:v2:d4677278ab4c4db43f4581d9:59d7f3e6464292f9c3094471fd5671ef:88c6e357b9f6be30fe9bbeb34d2bdb3eb99e3cc893271373f62500cc', 'enc:v2:72d1e800dd4176390457e8e2:4791358269c835a99b797aed52d68825:e86fc9d6b18d1f418f22', '1991-03-12', 3, 'doc_0_demo0011.pdf', NULL, @adm_norte, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = 'ea7496a331c7c4da643069928bce0458ae6f8b15086890c6c2ada6367b256aeb');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = 'ea7496a331c7c4da643069928bce0458ae6f8b15086890c6c2ada6367b256aeb' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'A+', 'enc:v2:6837b1bb631d620a01ef0206:3112ed42109f0e26146b973255ec4df9:e543da235072ce65d860c4', 'enc:v2:2f07c139141beb7782cf3b1c:0005317aaee9612bb94d8b71e8dbaa9a:840e42f085bafc84', 'enc:v2:cf67a33cc142442e4fe1895a:8aaa184fb266eb92b64eee1c54647dac:f0bc35c5cfd801', 'enc:v2:a67f394322325b64802a4970:a1b74c9555b4a6e376cdc3bc41ff603d:31c842997e2988' FROM DUAL
+SELECT @asp, 'A+', 'enc:v2:4d7381bf038411e2348b5fed:633903482ee12e3fa99841b49256082b:a3270e13afbfe34e05375c', 'enc:v2:b65921c1723104bb1139b08b:8b539c4d78f570a9e06f91474ba9e6d3:8b9172e045618993', 'enc:v2:49563e0459eec5dc1bb12ec2:6a5947d9241a09880b1b3cd4a7b6fafe:5fe1caa11a56f7', 'enc:v2:e6ee2c19703bd64e7af7b637:21cc6f30b3cf3e3ae73a882de2d2fbed:674c546697417a' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -478,11 +493,11 @@ INSERT INTO inscripcion (aspirante_id, grupo_id, estado_id)
 SELECT @asp, @grp_norte2, 1 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM inscripcion WHERE aspirante_id = @asp AND grupo_id = @grp_norte2);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_norte1, 'Camila', 'Alejandra', 'Pérez', 'Moreno', 'Camila Alejandra Pérez Moreno', 'CC', 'enc:v2:0d8a1593f7b4dba83fbb5f00:163ca7808cd6716fba96a12972552415:2efb4af37987e37a17c5', '9013509ccf84fc581c24aad71ff32f6a49a6bc9a9dce35befebd472073b7d40b', 'enc:v2:78e0ecfe06d15c815ecd0d58:98a9e9a1d963d0e9869de9fa112b9c4b:3b117e9843c1e5a62a5c22a839d8c5b0164ef6983b0f5f74e14a', 'enc:v2:be4eb751345e4112b8217a99:7d5a815c6a3264259e058d4a9bfe5b2f:eec4922511f7340ad4c2', '1992-04-13', 3, 'doc_0_demo0012.pdf', NULL, @adm_norte, NOW() FROM DUAL
+SELECT @sol_norte1, 'Camila', 'Alejandra', 'Pérez', 'Moreno', 'Camila Alejandra Pérez Moreno', 'CC', 'enc:v2:b4406e4247b896e1118c3102:869665303b4a1edee7067a4dd6644d20:6b6ae39a3ae391ce0c16', '9013509ccf84fc581c24aad71ff32f6a49a6bc9a9dce35befebd472073b7d40b', 'enc:v2:1f0c97ed3095a94ecb7eff16:e7428290ce0039b1d2e9b9678138dd65:4a10e759bb139774badd1b671a339335bf0c7358aa32f170703d', 'enc:v2:d8c4eb3a4ff7c09d5b85b534:3e42145fd71cc34deebea4a8bee37190:1f4c17c3ffe6f0e2eb68', '1992-04-13', 3, 'doc_0_demo0012.pdf', NULL, @adm_norte, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = '9013509ccf84fc581c24aad71ff32f6a49a6bc9a9dce35befebd472073b7d40b');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = '9013509ccf84fc581c24aad71ff32f6a49a6bc9a9dce35befebd472073b7d40b' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'B+', 'enc:v2:41f7d394453a306e5c9050b8:6e0fb1f91bdf7a0f6cd14971a67c4cab:1076569c4c5b94554d15fe', 'enc:v2:b414e58a635ad1690410c85c:712b84888deb453fcd76487bb88f9196:cff66b4c132ec055', 'enc:v2:359924882f0d6a47d58cada1:a123b4ecd37c8070f2d97d5e8d9da344:6dba95fa8bfd93', 'enc:v2:df292bf588e48d7034894b6f:9ec192ba9b421afd307fda527dfe34c8:c9b62d58fe49fb223f8fe19d3692f5' FROM DUAL
+SELECT @asp, 'B+', 'enc:v2:b03479166099aec3be0330ac:e98a2440f8936fe2ed2a0a64e282935d:070f2c118eabadb2effc71', 'enc:v2:5209c92f2325a83e9214b560:0f2ba3ae46a2a37c281e201f9fc4827d:1753cd3fdd67e8aa', 'enc:v2:3bf212062a5a82caa8350810:66deb7277ccf72261cbfdd4e10794c2d:cee9837301dac8', 'enc:v2:73e55490fa69e01c6ca69f0a:4e1fa2381dffd600b5ae3808e7969764:204e2efdf4271b52781a49902838cc' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -498,11 +513,11 @@ SELECT @emp_900100001, @cur_norte2, @sede_norte, 4, 'Sede Norte · Reentrenamien
 WHERE NOT EXISTS (SELECT 1 FROM solicitud WHERE sede_id = @sede_norte AND observaciones = 'Sede Norte · Reentrenamiento del personal de mantenimiento.');
 SET @sol_norte2 := (SELECT id FROM solicitud WHERE sede_id = @sede_norte AND observaciones = 'Sede Norte · Reentrenamiento del personal de mantenimiento.');
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_norte2, 'Sebastián', '', 'Torres', 'Vargas', 'Sebastián Torres Vargas', 'CC', 'enc:v2:72fc1065a77c970678e72f8d:545c9011fda4d7a8a01ffa2d8fd87d22:b78293fb69a331890ee1', 'f4fbc8168d158a1ffea282fdd8fb43cbeabe68618eaf2ab01c5e09c9476ebdf3', 'enc:v2:182db36aceaaf52c96d9f15c:5f5cc2b9a65882825f6d4f057220aa8b:d7a95bdd67fb2da2fe63e8b8ee26d3d9d41e4e16d9ac6d83bc929514007b', 'enc:v2:eedc040fc8a6b074563a9c74:d169f671e6cf8b11c2772d166fa99048:9634efe4674f8be4fe80', '1993-05-14', 3, 'doc_0_demo0013.pdf', NULL, @adm_norte, NOW() FROM DUAL
+SELECT @sol_norte2, 'Sebastián', '', 'Torres', 'Vargas', 'Sebastián Torres Vargas', 'CC', 'enc:v2:4a52d96f2c34d9773b0fec97:ed8e6cc136ff33c87a8b6d02b9b326eb:f0d16ec782239d1c70e3', 'f4fbc8168d158a1ffea282fdd8fb43cbeabe68618eaf2ab01c5e09c9476ebdf3', 'enc:v2:be02edb29070318b37cce022:961a193cea25ec5cb82bdceb44c432a9:885541fdb1f723398efe6dfbfba1a28541943a9c2c36a85d80901750fbfc', 'enc:v2:3e98ce8dceaffec12448914e:29691edce2eb3d352d7a71f8799fad13:2cfdb442d4c6af31f76b', '1993-05-14', 3, 'doc_0_demo0013.pdf', NULL, @adm_norte, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = 'f4fbc8168d158a1ffea282fdd8fb43cbeabe68618eaf2ab01c5e09c9476ebdf3');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = 'f4fbc8168d158a1ffea282fdd8fb43cbeabe68618eaf2ab01c5e09c9476ebdf3' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'O-', 'enc:v2:77af1a3d66b87b32dc91ab24:234bdd5708dc9dbe9c8ef956b343726c:52061c6db4b2ed12a87aab', 'enc:v2:a5601cedb6602d3321afb614:87db867d49dd524590a9e36cd772d025:6ea1d80b1ddfa90e', 'enc:v2:8f33ccf8909c1c90f4b80874:089fc970a46f6def802f67db46dda875:22018a0e23546c', 'enc:v2:9db9e0663f938269f04db911:72ee86438c24cf17121567df88cad81c:66fb8cbeab8867' FROM DUAL
+SELECT @asp, 'O-', 'enc:v2:845d6d1c108cd8a703519a55:9a6d56f36870f50d16190cdfa7c5d46e:8361ed169eb3bb58055adc', 'enc:v2:fc2bedcd99792fb32e29724f:3f41384a08d451e0715f5f88394b72ca:d9427b32c66a2a0b', 'enc:v2:32e5b9a5e30cfb9e7395de9f:00d3932454d3682a8f5ebcac6c188dcc:ccc9f0211fee46', 'enc:v2:edde46152a9dcababec3a195:33326bc4f29c40f1f7fe4b9444c1000f:ae2cf494577c6c' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -514,11 +529,11 @@ INSERT INTO inscripcion (aspirante_id, grupo_id, estado_id)
 SELECT @asp, @grp_norte3, 2 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM inscripcion WHERE aspirante_id = @asp AND grupo_id = @grp_norte3);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_norte2, 'Natalia', 'Sofía', 'Castro', 'Díaz', 'Natalia Sofía Castro Díaz', 'CC', 'enc:v2:a03b4e6bbb45dd43ff5e5611:a308510c66231271802eb853b0afa730:ce557a2345f1c39915d7', '22e455103b7bf4427dc5cf8cf6c01517d8d5105563508b87f8aa6e89e0c9bdf2', 'enc:v2:7bba4d4a56284003b7dfe5c5:6a34aeba56959104b797f6adf7ab0c1a:4efb683600e9c50cda07d18cdd96344b50175159ee60fddd1f2b2e71', 'enc:v2:67f1cf81057880eaa8cb187f:68e8a0b319e0090729b0c79ea7d78fc6:3fb73305fc7090ea86c9', '1994-06-15', 3, 'doc_0_demo0014.pdf', NULL, @adm_norte, NOW() FROM DUAL
+SELECT @sol_norte2, 'Natalia', 'Sofía', 'Castro', 'Díaz', 'Natalia Sofía Castro Díaz', 'CC', 'enc:v2:b6f836a887930993185fed80:b132a5635f346de30bda405232e61823:a79e94d38f23fd8e8247', '22e455103b7bf4427dc5cf8cf6c01517d8d5105563508b87f8aa6e89e0c9bdf2', 'enc:v2:385aa0e0b344b9bcd6969f4d:0bd613c947b21fe5e8f331518f0c2265:dd6ec3f0429b7637816d9ae9fdd71aa4c6eef46b78a4816164fad1eb', 'enc:v2:023d4e1225d1da32b799a36b:0d0094525bb5ad84c274afa895578d7e:9c4c334dac2f8ebe5bd3', '1994-06-15', 3, 'doc_0_demo0014.pdf', NULL, @adm_norte, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = '22e455103b7bf4427dc5cf8cf6c01517d8d5105563508b87f8aa6e89e0c9bdf2');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = '22e455103b7bf4427dc5cf8cf6c01517d8d5105563508b87f8aa6e89e0c9bdf2' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'AB+', 'enc:v2:8502ea68aa00ce6e4db09a7d:3e8f04f24b8ad6dabd1a7ac309dbfafa:8ae01635a80ebb3ed2d9bc', 'enc:v2:02c208e762ae24a73fbc1346:e9e89a8a36fdc5eae2147f1e1466d91b:b2cbd72560d8fa38', 'enc:v2:0a15ef76a999cd3e6c64bf4a:290ae3d15bc66c57ffd0f3a894ad302d:d4092a35f85bc4', 'enc:v2:fdfcbeea3203887dccfd153d:e3e962374491f2f8b2dbac96bf942c52:f1981a35f14e62' FROM DUAL
+SELECT @asp, 'AB+', 'enc:v2:fc07fa2008a6a857f231e78e:43123471de5c129b04fbc4d58b060e5d:fe3ba96b2aac411d2c70c6', 'enc:v2:3f8a8f783a27b6ef5be734cb:3ba628a9fa7dd3760bb404a4a98f1208:61f3e63ed3961d85', 'enc:v2:0ccfe66d002b9e7920c8dd1d:9a57e1f492308cde1b52f4edc82050de:99b7fdf25ee275', 'enc:v2:c3ecd77bc6e0fae0ddcebbf0:b82afbc35a67310ad7fd00c8f87a5621:15ab63de0efc7f' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -530,11 +545,11 @@ INSERT INTO inscripcion (aspirante_id, grupo_id, estado_id)
 SELECT @asp, @grp_norte3, 3 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM inscripcion WHERE aspirante_id = @asp AND grupo_id = @grp_norte3);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_norte2, 'Óscar', '', 'Muñoz', 'Peña', 'Óscar Muñoz Peña', 'CC', 'enc:v2:d95ebdee3fdbd5a7cc931853:77b8b0d23973bd7e99ce38d66107a8de:ea24ae2a110bd39b51d9', '8676b285ce73e377e7a26def5deeed7f3e135bc3e4defdfcddf01a823fa1657e', 'enc:v2:e8e3e92f58e98a3c42c70791:6b2c9e07b7ed14bd91645cf3d129c805:2235741250e3831ae2901bc5aaddc4910df5b4a916a72977aa', 'enc:v2:271ae2e18764cb1d3c4df702:f17204575b42f323cc1fe43da99a43b6:4ff7c4960f9976843f39', '1995-07-16', 4, 'doc_0_demo0015.pdf', 'No presenta el examen médico ocupacional exigido.', @adm_norte, NOW() FROM DUAL
+SELECT @sol_norte2, 'Óscar', '', 'Muñoz', 'Peña', 'Óscar Muñoz Peña', 'CC', 'enc:v2:1f2e6c29e3bdcc87849c308c:3535bc859878cab8555739dd14acc57b:9cc71e84e2e62b763847', '8676b285ce73e377e7a26def5deeed7f3e135bc3e4defdfcddf01a823fa1657e', 'enc:v2:bf978144b78ecb79b25640ee:c4f32917e38100b03548a40a69fc58ba:41aac25fdf01cf39c63cd1936db534a00407a6d7f0452bcb9b', 'enc:v2:04040e5adb39fecf077f7078:06fbd61adebb90e1346fea6e12da1ee9:de0dcf86f0179181ff6f', '1995-07-16', 4, 'doc_0_demo0015.pdf', 'No presenta el examen médico ocupacional exigido.', @adm_norte, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = '8676b285ce73e377e7a26def5deeed7f3e135bc3e4defdfcddf01a823fa1657e');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = '8676b285ce73e377e7a26def5deeed7f3e135bc3e4defdfcddf01a823fa1657e' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'O+', 'enc:v2:23033916455b4a803d547551:6f23f027acbd7aceab55b23d853485b0:ac6048cec67ccc638487f1', 'enc:v2:f80d196e214ff680f35781af:305191ec1762df05e21305d99edca54b:e54bab467edb1f12', 'enc:v2:85d789ba0164227d76b91f70:ca4f4281242691a805c2af907af461b8:e83ef0e6123989', 'enc:v2:23ca3f76f4fa7d7cfc6d3ea3:121e25ab93ca981acef820c641f5554d:dfdc1767e36a77' FROM DUAL
+SELECT @asp, 'O+', 'enc:v2:5a6c10586d0d2fa2d3296a39:8cf0fae78c24f970d05d12c5723a6206:2744923c808d8bb078df82', 'enc:v2:b277fe7f3ab2a75e75110170:042fc8f46fd7f254a1a00cd1466755cf:d00acc5be583c7c6', 'enc:v2:c74c30ad1605ca29f83b4ece:a23573505a716a834de82f006ba63a39:9aab9ebc2250e4', 'enc:v2:2f3136552316848daad99237:2ccfbbf5723c3e39c6cc2fa24b361a72:95b92118c4623b' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -543,11 +558,11 @@ INSERT INTO aspirante_laboral (aspirante_id, empresa_id, nivel_academico, cargo,
 SELECT @asp, @emp_900100001, 'Técnico', 'Operario', 'Operaciones', 'Construcción', 'Contrato laboral' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_laboral WHERE aspirante_id = @asp);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_norte2, 'Daniela', 'Isabel', 'Hincapié', 'Ñañez', 'Daniela Isabel Hincapié Ñañez', 'CC', 'enc:v2:f22fdb20c58e1778836eba74:4c0a4ad1faf8633306887ab8b89dab87:132b42bed42838232f3e', 'f5756331f8f48491fc57c9ada8841747c3d592df294b75c2839f6cd73ddf3829', 'enc:v2:329ee67f7eb8178fb9b1ca60:0d877c13ea54d8ad05c6664c52b07f3c:e03ea41078287aec49880a2f2882f05b179c9a674165317f5ff6d392c106', 'enc:v2:3626a87450aab1944d1c6b36:e2f772882190e537512a643af4cb26ce:355b7062c98979cc1395', '1996-08-17', 1, 'doc_0_demo0016.pdf', NULL, NULL, NULL FROM DUAL
+SELECT @sol_norte2, 'Daniela', 'Isabel', 'Hincapié', 'Ñañez', 'Daniela Isabel Hincapié Ñañez', 'CC', 'enc:v2:0ec2b2f72f99666bb32b7b97:e47e1ee89b0fed122a3082a331d9f9e8:b5b568f9d3ea2f42d0b2', 'f5756331f8f48491fc57c9ada8841747c3d592df294b75c2839f6cd73ddf3829', 'enc:v2:84a31c4221da7f59d1431d3a:1c137b875c43f194cf2a4c0656f3de31:581d77f38d3771fdd1b3ceb4492862a77906753c8a6acc0e93a84f94667d', 'enc:v2:5a764d3e96b9cd11114fde5c:19a6d5742f2b7203772d61057425ea80:533fcef5eab06558131e', '1996-08-17', 1, 'doc_0_demo0016.pdf', NULL, NULL, NULL FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = 'f5756331f8f48491fc57c9ada8841747c3d592df294b75c2839f6cd73ddf3829');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = 'f5756331f8f48491fc57c9ada8841747c3d592df294b75c2839f6cd73ddf3829' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'A+', 'enc:v2:20735c5a6717cb52f241bf3b:fcfc689382f1f04eb7c7c20f606e80c4:71e5321a5ba6b6c1196920', 'enc:v2:6e91662dd182d6c6b1a4ed56:df141b3c91f6dab84bdccc86c4ffa5d3:194976cd80801469', 'enc:v2:60bf857cd214924ce7ff70c9:beb4c75095263345825856120985e1ca:921bd88cbba997', 'enc:v2:d13a706e9087b17a38d6f1b8:f4ad4cc0af388c16c19972fb1c59f179:eaaf13895c504e25fb5da95c00e924' FROM DUAL
+SELECT @asp, 'A+', 'enc:v2:d9bf1b86fa0464423e2137ef:d7fce81f0fec47220bc12e143d054cd2:3d478e439c0ce17248ec7f', 'enc:v2:b322f41abb33cb917bf4329f:ad3fa61c2c5b1b8dd6998f998f25a6a5:6340ea59e189c5d5', 'enc:v2:1ffbccc819023631a10af3bd:17d78b39b7674f49708ab7dd489aa9cb:2b510803c58527', 'enc:v2:306234a107390680442c4040:6c41556dff68143c091f0d60cc2477da:7fade7537e6dafd42c2135127d9ce8' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -563,16 +578,16 @@ SELECT 'solicitud', 'CREATE', @sol_norte0, @adm_norte, @sede_norte, NULL, JSON_O
 WHERE NOT EXISTS (SELECT 1 FROM auditoria_log WHERE sede_id = @sede_norte AND user_agent = 'Seed/MAYZER');
 
 -- ═══ Sede Cali ═══
-INSERT INTO sede (ciudad_id, nombre, direccion, telefono, email, activo)
-SELECT @ciudad_cali, 'Sede Cali', 'Avenida 3N # 45-10', '6020000000', 'cali@mayzer.test', 1 FROM DUAL
+INSERT INTO sede (ciudad_id, nombre, direccion, telefono, email, activo, compania_id)
+SELECT @ciudad_cali, 'Sede Cali', 'Avenida 3N # 45-10', '6020000000', 'cali@mayzer.test', 1, @comp_cali FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM sede WHERE ciudad_id = @ciudad_cali AND nombre = 'Sede Cali');
 SET @sede_cali := (SELECT id FROM sede WHERE ciudad_id = @ciudad_cali AND nombre = 'Sede Cali');
 INSERT INTO usuario (nombre_completo, nombre_usuario, email, contrasena_hash, rol_id, sede_id)
-SELECT 'Natalia Carolina Ríos', 'admin_cali1', 'admin_cali1@mayzer.test', '$2a$12$v2pVvqm/1BjT44.VoV9tXuBbzq1a2G5H9/tJOIP7XgC6MbjDg1J.W', 1, @sede_cali FROM DUAL
+SELECT 'Natalia Carolina Ríos', 'admin_cali1', 'admin_cali1@mayzer.test', '$2b$12$iJt8VuiI9oPwadM09o6xo.mEuynof23JqxWn91Ra9wyUydw/qHJ4e', 1, @sede_cali FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM usuario WHERE nombre_usuario = 'admin_cali1' OR email = 'admin_cali1@mayzer.test');
 SET @adm_cali := (SELECT id FROM usuario WHERE nombre_usuario = 'admin_cali1');
 INSERT INTO usuario (nombre_completo, nombre_usuario, email, contrasena_hash, rol_id, sede_id)
-SELECT 'Andrés Mauricio León', 'ins_cali1', 'ins_cali1@mayzer.test', '$2a$12$v2pVvqm/1BjT44.VoV9tXuBbzq1a2G5H9/tJOIP7XgC6MbjDg1J.W', 2, @sede_cali FROM DUAL
+SELECT 'Andrés Mauricio León', 'ins_cali1', 'ins_cali1@mayzer.test', '$2b$12$iJt8VuiI9oPwadM09o6xo.mEuynof23JqxWn91Ra9wyUydw/qHJ4e', 2, @sede_cali FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM usuario WHERE nombre_usuario = 'ins_cali1' OR email = 'ins_cali1@mayzer.test');
 SET @usr_ins_cali1 := (SELECT id FROM usuario WHERE nombre_usuario = 'ins_cali1');
 INSERT INTO instructor (usuario_id, especialidad, experiencia_anios, horas_maximas, telefono, color)
@@ -580,7 +595,7 @@ SELECT @usr_ins_cali1, 'Trabajo seguro en alturas', 5, 40, '3000001020', '#FF671
 WHERE NOT EXISTS (SELECT 1 FROM instructor WHERE usuario_id = @usr_ins_cali1);
 SET @ins_cali0 := (SELECT id FROM instructor WHERE usuario_id = @usr_ins_cali1);
 INSERT INTO usuario (nombre_completo, nombre_usuario, email, contrasena_hash, rol_id, sede_id)
-SELECT 'Viviana Alejandra Cano', 'ins_cali2', 'ins_cali2@mayzer.test', '$2a$12$v2pVvqm/1BjT44.VoV9tXuBbzq1a2G5H9/tJOIP7XgC6MbjDg1J.W', 2, @sede_cali FROM DUAL
+SELECT 'Viviana Alejandra Cano', 'ins_cali2', 'ins_cali2@mayzer.test', '$2b$12$iJt8VuiI9oPwadM09o6xo.mEuynof23JqxWn91Ra9wyUydw/qHJ4e', 2, @sede_cali FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM usuario WHERE nombre_usuario = 'ins_cali2' OR email = 'ins_cali2@mayzer.test');
 SET @usr_ins_cali2 := (SELECT id FROM usuario WHERE nombre_usuario = 'ins_cali2');
 INSERT INTO instructor (usuario_id, especialidad, experiencia_anios, horas_maximas, telefono, color)
@@ -655,11 +670,11 @@ SELECT @emp_900100003, @cur_cali0, @sede_cali, 2, 'Sede Cali · Solicitud para p
 WHERE NOT EXISTS (SELECT 1 FROM solicitud WHERE sede_id = @sede_cali AND observaciones = 'Sede Cali · Solicitud para personal operativo.');
 SET @sol_cali0 := (SELECT id FROM solicitud WHERE sede_id = @sede_cali AND observaciones = 'Sede Cali · Solicitud para personal operativo.');
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_cali0, 'Juan', 'David', 'Martínez', 'López', 'Juan David Martínez López', 'CC', 'enc:v2:9a7b92780cf0d08b97bf0205:9d28aed7a5544101a7dea8b38e98ed5b:a408282c08a09b560b4e', 'f166fef5135e73037d00bdf0ac2ac00feea424e734aaac4ebabd4d932459dfca', 'enc:v2:d40c60d9047eff7fee14aa9c:465c7ea300896475f3e18d7199c1c877:f3da2c0c81729b166d14ea233d3297c4431daa7a593bbdf11d2d29', 'enc:v2:feafaca9c17c02bbf785f01f:4498dabcb3ec08e2d282367e66785fea:edb4084762f48da9458c', '1997-09-18', 1, 'doc_0_demo0017.pdf', NULL, NULL, NULL FROM DUAL
+SELECT @sol_cali0, 'Juan', 'David', 'Martínez', 'López', 'Juan David Martínez López', 'CC', 'enc:v2:b06bb3e64b442a39bd32f7c2:a9f371f63a36274b0555cb44631f74e7:3654bef6b17692f47943', 'f166fef5135e73037d00bdf0ac2ac00feea424e734aaac4ebabd4d932459dfca', 'enc:v2:79668401475a566223392b19:24b1e3347cd07af7b337526955db508c:d67c866d8cac90cd52bae333cc0f383651c0f0f68115fd7e04801e', 'enc:v2:66058afa4d1bf75bb03a64b9:324559083f7d158b4dbb34196b8a66f0:f53e064417d7b151deb9', '1997-09-18', 1, 'doc_0_demo0017.pdf', NULL, NULL, NULL FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = 'f166fef5135e73037d00bdf0ac2ac00feea424e734aaac4ebabd4d932459dfca');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = 'f166fef5135e73037d00bdf0ac2ac00feea424e734aaac4ebabd4d932459dfca' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'B+', 'enc:v2:14b12106ef282a8d2dca0a98:1606808dc1d0b318172e723091d0948d:34f604d30751814b2a47f9', 'enc:v2:b8bf94346a3d26f93123e8c8:86c67574d55c7609ad210637ca29d748:448f260665881579', 'enc:v2:62d878fc1f1aa8edaf8e0485:9056dbcacffdeec2b6a7cf795c915269:83e2e2fec0b203', 'enc:v2:33a0c7c712bf2d03b8dc5dc5:1786cd37b2ce0f39cf0c66ba5f97134b:c1f47a8d7ca52e' FROM DUAL
+SELECT @asp, 'B+', 'enc:v2:24afb066d510a3734181295a:6020e7ff47b52189369644ffe70e8240:8d707eb4dba9eaa1bec964', 'enc:v2:096fc0bb881f7d06a314e54c:b4624bc1b428ea0ce6e348ff69b7b554:0acbf2201ad03e32', 'enc:v2:f5a4c69a777c464740ee2cc5:4281c0898fe28def1eee46fb9a4421ad:bffa89965aefa6', 'enc:v2:1979f43a32211679b6a2333b:8c509545971f0c36820a693c624222c9:67896beacc6350' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -668,11 +683,11 @@ INSERT INTO aspirante_laboral (aspirante_id, empresa_id, nivel_academico, cargo,
 SELECT @asp, @emp_900100003, 'Bachillerato', 'Operario', 'Operaciones', 'Energía', 'Contrato laboral' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_laboral WHERE aspirante_id = @asp);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_cali0, 'Valentina', 'María', 'Gómez', 'Ruiz', 'Valentina María Gómez Ruiz', 'CC', 'enc:v2:89b7a483f02969d2c807aa21:0351349ed1a25e3f1f66b2fc666be81a:afd1eda9a73f6eae5d89', 'f5b0f968c53f0128d28aca0509a67833e0673517b69fb3fc8154f51caec987ed', 'enc:v2:2cfc52db786218fd6186a816:04877e36235be7275cd96190016d2974:6131c3c0cafeaa10d19d785a582d67c1c75203db904c0d0f344d53361b', 'enc:v2:5d5f43d5aea6b892b2aadf2d:aa4c71fa5f75360630c92442dd206b25:2c8000f0f87387bd971c', '1998-01-10', 2, 'doc_0_demo0018.pdf', NULL, @adm_cali, NOW() FROM DUAL
+SELECT @sol_cali0, 'Valentina', 'María', 'Gómez', 'Ruiz', 'Valentina María Gómez Ruiz', 'CC', 'enc:v2:7bad3fae7660f17811ee3abd:9d29b615eb3acf000ce616a937e68980:82628b22edf7b8df446e', 'f5b0f968c53f0128d28aca0509a67833e0673517b69fb3fc8154f51caec987ed', 'enc:v2:33c3875c1347262630ccfe94:5434e0e874b31a3ebe8568d8f56e67a7:63d9dd65532d243d55dbab809195f92571816f88a801b8efd6f13a8408', 'enc:v2:e6f87b728a971906db2a738c:8798992a6c021d443d48576bf0a39361:e244cc34eab08efe2fc7', '1998-01-10', 2, 'doc_0_demo0018.pdf', NULL, @adm_cali, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = 'f5b0f968c53f0128d28aca0509a67833e0673517b69fb3fc8154f51caec987ed');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = 'f5b0f968c53f0128d28aca0509a67833e0673517b69fb3fc8154f51caec987ed' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'O-', 'enc:v2:ca5fa18e56e94f634d7c7f01:f8320c1325965e24ce44cc7e868ad4db:1008e8473d4c538aed4dec', 'enc:v2:351874e1491d808e1bbf55c5:e28b444154ae45a86c1488780a8d2e50:17e2e512ffbf9964', 'enc:v2:713b9bbd70c5b6ab2d30480c:02c50bb5b7843cdba7de414ced06ac25:aa1bdea357a567', 'enc:v2:06a2178882510a68c55e6c9d:2b71965b170ea6b4ad7ddc651cbffab7:781063b1d1b9d8' FROM DUAL
+SELECT @asp, 'O-', 'enc:v2:c13d6558572b7f0623342201:37dc5b5eb791704339133721590d6cf6:5587a3b12de9b222e186f3', 'enc:v2:f128d93805dda9baab98d4df:0181539f56cd4d8a0d50d59532540032:e237df0a1711a104', 'enc:v2:57f79d68fbf7a1c45ade29f5:a60b48609a19ffc0ae6f75b45679da4f:d969804fe51e56', 'enc:v2:efa058bebe2c9bbe66feb176:9ef37727244461298ec5e82dc525901b:f61a714d9c3b33' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -685,11 +700,11 @@ SELECT @emp_900100001, @cur_cali1, @sede_cali, 2, 'Sede Cali · Capacitación pa
 WHERE NOT EXISTS (SELECT 1 FROM solicitud WHERE sede_id = @sede_cali AND observaciones = 'Sede Cali · Capacitación para trabajadores de campo.');
 SET @sol_cali1 := (SELECT id FROM solicitud WHERE sede_id = @sede_cali AND observaciones = 'Sede Cali · Capacitación para trabajadores de campo.');
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_cali1, 'Andrés', '', 'Ramírez', 'Cruz', 'Andrés Ramírez Cruz', 'CC', 'enc:v2:7f20b163fbefdcf242100689:0e5d2fdada98edacd83e577694e3e027:c9cfb1b12ff10a75dd9f', 'ef72e6866a5be8caf434933ca81e2742534dfa2d8da343c8d1a422fbbd3c13da', 'enc:v2:75c8b9b0a76be3225660f807:0c22b30b4f6bcb927dd73efd97aa4a31:86c26133add932b815786216c1c7bd18f525d76b849ac8da2c155042', 'enc:v2:57c46de840a5d20791b7c7ff:631775a54468af8acadbdeeb4b57fcfa:ce99c1f919e6997b7841', '1999-02-11', 3, 'doc_0_demo0019.pdf', NULL, @adm_cali, NOW() FROM DUAL
+SELECT @sol_cali1, 'Andrés', '', 'Ramírez', 'Cruz', 'Andrés Ramírez Cruz', 'CC', 'enc:v2:e2451db2dec85df68ee080af:f63f71af7e2ceaec2cafc6bbbdc0ec97:edd00954f95fc2d594cb', 'ef72e6866a5be8caf434933ca81e2742534dfa2d8da343c8d1a422fbbd3c13da', 'enc:v2:2ed3d54fce15cf05ec2e857c:781206af42c51bc5406441f45d62b078:2286178f834baf157c1a0816c4d11527e836bddf1827e2f67b764e5a', 'enc:v2:979e29d1b274013d21d70565:555e7e1461c0e871c70c4ca5ff922751:e1d0e89cefd8a447e660', '1999-02-11', 3, 'doc_0_demo0019.pdf', NULL, @adm_cali, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = 'ef72e6866a5be8caf434933ca81e2742534dfa2d8da343c8d1a422fbbd3c13da');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = 'ef72e6866a5be8caf434933ca81e2742534dfa2d8da343c8d1a422fbbd3c13da' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'AB+', 'enc:v2:7253b8b5f28a9093903ebf26:a4fdfbb4150635550e532beedc5e6370:66d9820578e7bbe092f908', 'enc:v2:28f7f203531c918723565f57:a34d2f2cb7ba9fe1ba2f055cdca5d1dd:cef3563742fd2014', 'enc:v2:c33374fc4a31b046e8af3fb9:2638ce7750432494f37712990940ac34:94f320123f59c2', 'enc:v2:ddb0029f418baf8299b2ecfd:87b2de10ca8d1153cd9e292f70847ed7:5ccf4c105cd3e1' FROM DUAL
+SELECT @asp, 'AB+', 'enc:v2:5300c715f05c0df291b4db69:69469762c8d462f98f214da6ec8e386f:b05083eaa001f734743d7a', 'enc:v2:c8c0708f74bfa0a0bca5f900:b11de5cfc0638ac3f87430c68b6c255a:b043195e64acc13c', 'enc:v2:4bd9711a4648b25b05b4c8ad:a9e29e0c25bf1d90358a38d4184ace1b:5e1ddddfef4098', 'enc:v2:2e5104cf6ec7473445318451:36e96b11bfea8cbe25225b2eec38a142:67e1e9c9c95fc6' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -701,11 +716,11 @@ INSERT INTO inscripcion (aspirante_id, grupo_id, estado_id)
 SELECT @asp, @grp_cali2, 1 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM inscripcion WHERE aspirante_id = @asp AND grupo_id = @grp_cali2);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_cali1, 'Camila', 'Alejandra', 'Pérez', 'Moreno', 'Camila Alejandra Pérez Moreno', 'CC', 'enc:v2:98155cf73beac8c55aefc54f:eace096102464b6ca8c53602f69f9551:45e778c64e78f6924431', 'f5daa7b1842b517f6cb6f9e9096a76a1059e653cd8d0d0dff8a773244bb4daf6', 'enc:v2:547f19cd8e78480914dfce81:18d01138f116cf8fb868c580f701c096:3cc37b7939809918fa7499efe21606e5c79642f9dfd2af313e7c', 'enc:v2:482a8ef383424d3e40fde93d:1d22ed28f7fb2dd44a31efcb23510d2f:cbfb1bf89e54f9ee9707', '2000-03-12', 3, 'doc_0_demo0020.pdf', NULL, @adm_cali, NOW() FROM DUAL
+SELECT @sol_cali1, 'Camila', 'Alejandra', 'Pérez', 'Moreno', 'Camila Alejandra Pérez Moreno', 'CC', 'enc:v2:b1d923e558c4db6dea3f93ac:551ff8908b946401faf2b9d5443d607c:51fccb1ebe89d9b6d982', 'f5daa7b1842b517f6cb6f9e9096a76a1059e653cd8d0d0dff8a773244bb4daf6', 'enc:v2:3d4c875589fe6d3008e84fae:1c03f0510b020772f63d5c015bee5148:fb7b3eb61055f75d9e9bf53692e8762996ee6360bbdac7e5671c', 'enc:v2:b4fa5015ceaa71cf492882cb:d4c335e7bd056b2829ed46f9ec6ebe0f:ced4d7b82a48dd83ed64', '2000-03-12', 3, 'doc_0_demo0020.pdf', NULL, @adm_cali, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = 'f5daa7b1842b517f6cb6f9e9096a76a1059e653cd8d0d0dff8a773244bb4daf6');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = 'f5daa7b1842b517f6cb6f9e9096a76a1059e653cd8d0d0dff8a773244bb4daf6' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'O+', 'enc:v2:e92a96fd9e3519752dc9bc0b:4ce39b3694c386fd17c8d264bacab75b:b24feb40dbe2d8311c8014', 'enc:v2:0939d91660a2a172a67f9ee1:db5cd58eaed2f734097f96ae21654d3c:c0531b2537d4d0ea', 'enc:v2:c658cd1f65cdda506513ba90:337eba4032e3db069fccf261cd341e59:56f89909e5048e', 'enc:v2:3655dbb8b784d1cde54714a2:bf0894e565941252d7134846aa2c4395:7b15e4a14c81bdcb36c4ca0ee432df' FROM DUAL
+SELECT @asp, 'O+', 'enc:v2:7c73d84d348459e640e32fee:c467d5f5b31001c09d73897f9f26dbe0:17af8b493aba32d75d868e', 'enc:v2:6892442eaad0e989614aa186:1fb2f46cd58b0e8c40f38012ac8bb426:6864994f3d38b10b', 'enc:v2:65ff67dcb1a57c46ee5ca035:0caa7704b4bd606788803ebed9e9460e:304cc9b6b37c3a', 'enc:v2:b17d99890e77e03f3812a936:b4df78510cf9bd0025ed19a6855f7ae2:b5583e4ef9f08b74c16fff75825e06' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -721,11 +736,11 @@ SELECT @emp_900100002, @cur_cali2, @sede_cali, 4, 'Sede Cali · Reentrenamiento 
 WHERE NOT EXISTS (SELECT 1 FROM solicitud WHERE sede_id = @sede_cali AND observaciones = 'Sede Cali · Reentrenamiento del personal de mantenimiento.');
 SET @sol_cali2 := (SELECT id FROM solicitud WHERE sede_id = @sede_cali AND observaciones = 'Sede Cali · Reentrenamiento del personal de mantenimiento.');
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_cali2, 'Sebastián', '', 'Torres', 'Vargas', 'Sebastián Torres Vargas', 'CC', 'enc:v2:358bc42ad80193f9f8e5d18d:4bcac234947cab3e6c3b486319da8def:3ebf4a009762be96f9c3', '8f95a2e92339d9f495f0c9a03dc866f53d75850e3f455d264d03755698bd67cc', 'enc:v2:10744a3ab55220d124c0565c:2192d2e3bb1e1459d0c28ce8271037fb:2a028bb0a98c4c474ff9f4f779a0a2d0b1fabc63cdefcb0a7034b26f0e0a', 'enc:v2:f63ec9b3054ee76757c5b81b:632389fcde98c4410ca25b93cbd16c7c:56335806cd69e00590af', '2001-04-13', 3, 'doc_0_demo0021.pdf', NULL, @adm_cali, NOW() FROM DUAL
+SELECT @sol_cali2, 'Sebastián', '', 'Torres', 'Vargas', 'Sebastián Torres Vargas', 'CC', 'enc:v2:8f074cc627dc50c5314e1203:b4d0c083df8314cb42de9f02a09c0c8d:4f0d1b605893b5832424', '8f95a2e92339d9f495f0c9a03dc866f53d75850e3f455d264d03755698bd67cc', 'enc:v2:bd6c7252424aa4074d9b8714:0dd2e9c8b2b50890afd06c636b2bbd50:b059f9399e0e566dde2df67dc4d168e8f0811e4f826c4a150256537921a0', 'enc:v2:8459e70c3f1aafac66bfad48:2015bca1d0a2c4b240b94a45066f152b:d5ac9f55acd17630766c', '2001-04-13', 3, 'doc_0_demo0021.pdf', NULL, @adm_cali, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = '8f95a2e92339d9f495f0c9a03dc866f53d75850e3f455d264d03755698bd67cc');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = '8f95a2e92339d9f495f0c9a03dc866f53d75850e3f455d264d03755698bd67cc' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'A+', 'enc:v2:d5039e4dcb721f94701df068:ee320a9bf3d33741948b59c52754f7ed:d32ab78eff23ffe5368088', 'enc:v2:0104cd8cec2dd4ef6d27b289:7a13b8231f412b24065accdcc02cb000:5062e4e399aaa169', 'enc:v2:c1c9cb3b94b90fc891d7af87:37e5cb0fd22eee6d2949ede0c6fd2cac:0725b0721c621d', 'enc:v2:3d835da1ecb4d6c94fa926cc:69c9eb6ba902518a9dcc6a728b67873b:cfc90166422a40' FROM DUAL
+SELECT @asp, 'A+', 'enc:v2:f35399ec454c3ff6895f2ace:1da9e16956923d94f62481ea5280b045:d2a4838d594c180da4fe07', 'enc:v2:d115780da7c37696111d1324:f3ff42333c936b05986d4070f0732105:af3cd472ceb79933', 'enc:v2:8f22d9a8bbcffdfb94c51e1a:e65ba23ca004139cd3b09d08aba1db3f:b99e9bfb4450d3', 'enc:v2:68f4fb87e69894fcd20101ce:696d0b70fdfe48af6553f50545f29d4c:311f902f76263a' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -737,11 +752,11 @@ INSERT INTO inscripcion (aspirante_id, grupo_id, estado_id)
 SELECT @asp, @grp_cali3, 2 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM inscripcion WHERE aspirante_id = @asp AND grupo_id = @grp_cali3);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_cali2, 'Natalia', 'Sofía', 'Castro', 'Díaz', 'Natalia Sofía Castro Díaz', 'CC', 'enc:v2:d286047fdce2bf861c80678a:f26f04cf9a606d68a8ca859524e884d7:acfd7270c90b18cf8c05', '9715a2c9eeaff2b917eaee22288330d510f934ef975c6386eb69201b66682ca4', 'enc:v2:fdab1c85a99d88230e989048:86f8ccfaab45c8e6409caa2d5ec2ec39:dc7dd62cae0925a041a707e3d5c8055566c208a16e75cc1fec93d9d0', 'enc:v2:5aa022fed9d27ea590bf0be3:0c9eb40364551d879a72ef425da17cdb:b88528bacd139f3c0b3c', '2002-05-14', 3, 'doc_0_demo0022.pdf', NULL, @adm_cali, NOW() FROM DUAL
+SELECT @sol_cali2, 'Natalia', 'Sofía', 'Castro', 'Díaz', 'Natalia Sofía Castro Díaz', 'CC', 'enc:v2:fc4cc6e2590156f0eb2ea507:44ff82169501ee3ddbc0cd9e7e6c0a5c:56c55ec62f1140f78d0c', '9715a2c9eeaff2b917eaee22288330d510f934ef975c6386eb69201b66682ca4', 'enc:v2:d863f819c1b5a2816d35be98:f0d401a3980fd733caea72dd9cbd99ee:47c8611423f1f06ceb876cf9339b3f56d82ae80a100b639531c0268f', 'enc:v2:fec7bff6136b2c6b93e50752:a13abfa24af1c2b558969411a772c419:5293cee88b0809d0e508', '2002-05-14', 3, 'doc_0_demo0022.pdf', NULL, @adm_cali, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = '9715a2c9eeaff2b917eaee22288330d510f934ef975c6386eb69201b66682ca4');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = '9715a2c9eeaff2b917eaee22288330d510f934ef975c6386eb69201b66682ca4' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'B+', 'enc:v2:47bb6e40d9c7adfbb2bf9a2f:20fa4c91df983f8a9a1c655147737f24:e4527e21b4b4df8894826a', 'enc:v2:36595adb9c43d89ceeae5d48:9f96a9be5a8f71331a5e6a0780616e06:4a08e684dbe05557', 'enc:v2:e762ff90dbed5af802664c01:58d33e4825bb2d189385f6c4310b15ba:0aa861e3d65c1e', 'enc:v2:d66e580362ba0859fdffa196:a2f1f5b8152f18f039cfafcb29ee08c1:d02b53a24e9c9c' FROM DUAL
+SELECT @asp, 'B+', 'enc:v2:ef1f49484ec1c0cbdc998bbb:4737f42033cb280c8c7ceec9062d956b:9fc0b417312339c79f6c39', 'enc:v2:dc3ad2622b2acba13150dd74:4dd0ef777fc68e2ac549f223e508fa71:aedc535740eb148f', 'enc:v2:71662e085caedcbaad7b82a7:94dd0d790eb60dea15ddd0e5197e4239:4c410463fc5a26', 'enc:v2:e4ded61eed7e75a594bcaa6e:0f0ced3c72dd06fc038f37d5c68313b0:211d46c18a3ae4' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -753,11 +768,11 @@ INSERT INTO inscripcion (aspirante_id, grupo_id, estado_id)
 SELECT @asp, @grp_cali3, 3 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM inscripcion WHERE aspirante_id = @asp AND grupo_id = @grp_cali3);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_cali2, 'Óscar', '', 'Muñoz', 'Peña', 'Óscar Muñoz Peña', 'CC', 'enc:v2:28738db1581bd032f90b9d32:a2a1abe89f7a747b68d3f4e252d3fc95:b7c3da0576473ca0d0fe', '4fd8b1e8ce25abd405c5306061ae34179cc1c7feede1313c2e2556f18127eb49', 'enc:v2:08df829f3f56753aa809cd2e:995aec2287a726c660d6418c7174bdef:615a8732c57dac4a97df52542b1d3b961e627225f0cdfd1c8a', 'enc:v2:1e72b2b44c1868341fa44787:a557b2e5a723a16465e9d9e469edeef9:87ea12ce8b2d98755fa4', '2003-06-15', 4, 'doc_0_demo0023.pdf', 'No presenta el examen médico ocupacional exigido.', @adm_cali, NOW() FROM DUAL
+SELECT @sol_cali2, 'Óscar', '', 'Muñoz', 'Peña', 'Óscar Muñoz Peña', 'CC', 'enc:v2:0d872505a48ace589cb1cc6f:128e8e9d518b625fc1d96a7b56065e4d:f4366a647dad374b07b9', '4fd8b1e8ce25abd405c5306061ae34179cc1c7feede1313c2e2556f18127eb49', 'enc:v2:4c205fba2a8e1740366c5f1c:66ac3173bca85cd6fcb7d5b676d7a36b:acf55bcaca955406d87eb2e90ede77cb59f25fb797a73ba583', 'enc:v2:b71602b2a39c091a06030893:5dcb12950375ed00d7525cefb29bdee5:62a802c77c696d77ccee', '2003-06-15', 4, 'doc_0_demo0023.pdf', 'No presenta el examen médico ocupacional exigido.', @adm_cali, NOW() FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = '4fd8b1e8ce25abd405c5306061ae34179cc1c7feede1313c2e2556f18127eb49');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = '4fd8b1e8ce25abd405c5306061ae34179cc1c7feede1313c2e2556f18127eb49' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'O-', 'enc:v2:4883912bfc126562d84d9ff7:d560dc2c0420b0a6e149541930f287c6:84152f9ca24adb0de9fa9c', 'enc:v2:566c6b53b5ff6ddd8bb35bbc:6c3ec9f5f13c3abcbf1b599ec8f81299:43d4d9e35b6b417a', 'enc:v2:63fc926b44679b3b933af951:e1f69b7d280a535eb8c2c1993a8d240e:ea6f6e7f80f48d', 'enc:v2:e31bd27d7ecba1aa495708c1:9be4064c26a1af4d8eedfc32c8455fb5:5f7e0fae64be44' FROM DUAL
+SELECT @asp, 'O-', 'enc:v2:68ef8eff1f70131618443990:584aa0d032410299538f7bfeca2d41b9:f5535b6b70074613896431', 'enc:v2:ac89656f5c55ffed998cd903:2b2eac0308b113c54e4512e10c1f3c9c:dff988539865bc41', 'enc:v2:41ba96e36579e7630129776c:6aa17d8664bf99f5e6ad3febb7238cdd:004d3fe1f1f2a8', 'enc:v2:dfa3e5f6ef4a57fc55c50c7f:7945702a7db760620e9d6fd78999ecdc:7459ac625f68d0' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL
@@ -766,11 +781,11 @@ INSERT INTO aspirante_laboral (aspirante_id, empresa_id, nivel_academico, cargo,
 SELECT @asp, @emp_900100002, 'Bachillerato', 'Operario', 'Operaciones', 'Energía', 'Contrato laboral' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_laboral WHERE aspirante_id = @asp);
 INSERT INTO aspirante (solicitud_id, nombre1, nombre2, apellido1, apellido2, nombre_completo, tipo_documento, numero_documento, numero_documento_hash, email, telefono, fecha_nacimiento, estado_id, documento_pdf, motivo_rechazo, decision_por, decision_en)
-SELECT @sol_cali2, 'Daniela', 'Isabel', 'Hincapié', 'Ñañez', 'Daniela Isabel Hincapié Ñañez', 'CC', 'enc:v2:1413a563d7fd38cff4da483c:c91773b8692e9f561199a5ae1f3f5d0d:a95237f9c0cbe3eaee86', '77594416e54b2cf201d7d15e601fddc9d10457e2b8a7549ccf5a9565f01776e8', 'enc:v2:4f66ebf0b445a535b85611dc:16dad5f7528075e521a57058d31f3095:5a6abbd269fe7f514829ab8685b7374977a3a8f84db0b83778889cd65113', 'enc:v2:0cebd82bec5581054e1cd922:275ae4f66f9d2f2f9c091a0a607dfc81:a4ecf3b83605608b085b', '2004-07-16', 1, 'doc_0_demo0024.pdf', NULL, NULL, NULL FROM DUAL
+SELECT @sol_cali2, 'Daniela', 'Isabel', 'Hincapié', 'Ñañez', 'Daniela Isabel Hincapié Ñañez', 'CC', 'enc:v2:48f060a2f78f8c0e3334aeb2:709d573974194d77d2f11248fd28047c:e934d41a522a7350f3ad', '77594416e54b2cf201d7d15e601fddc9d10457e2b8a7549ccf5a9565f01776e8', 'enc:v2:7731167dfeb9ec3b242262b0:ebcbd3b21aaaa57ac9c76bdce324a18c:dac7f4a2d4cf5fd33462f8a3615239831abc448479a9b8efe09295cbacea', 'enc:v2:5c3e5841e9a1ae869f92a20d:e77e31a3526dea0384e6382971861192:70cfa7c5464869e65f50', '2004-07-16', 1, 'doc_0_demo0024.pdf', NULL, NULL, NULL FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante WHERE numero_documento_hash = '77594416e54b2cf201d7d15e601fddc9d10457e2b8a7549ccf5a9565f01776e8');
 SET @asp := (SELECT id FROM aspirante WHERE numero_documento_hash = '77594416e54b2cf201d7d15e601fddc9d10457e2b8a7549ccf5a9565f01776e8' LIMIT 1);
 INSERT INTO aspirante_medico (aspirante_id, tipo_sangre, eps, arl, antecedentes, medicamentos)
-SELECT @asp, 'AB+', 'enc:v2:ae0207e4dcd7d39fcd6e6327:f0a72b6e2a4e880972001fe3b1001c87:0d62db9e0adb6a834fb9ba', 'enc:v2:a9b903bbecce7ed4660a3dc1:3d47ac7e1fdcd8b282794bee8941edd4:16e3b5b5537937b8', 'enc:v2:6b06e888369fe6b4a7198bd1:4d566bc07541ab2f2a601c5fca880149:8882c480c0b56d', 'enc:v2:c22c96d54627cb63a227d6db:9de21f527ae3d246624076db6c9f8493:16d53606469f30c0b7a59d714cf5c4' FROM DUAL
+SELECT @asp, 'AB+', 'enc:v2:2b682e8c9f76b5c6d6c604c2:b16db75cd8969f6b247654a27aa8fb70:d1976c5d3598e4749c6e92', 'enc:v2:45433bd12a9eb6010a28db44:4a197dd48fbbcae0751502ca1d5aab8d:752ff4ac4b38c633', 'enc:v2:ca7966417952325ec2dd86e9:ded95d0073e0d175b6f72fae333916e2:362d8d1f547585', 'enc:v2:d649db33b263e88bd086a89d:eaeffab17b6afadacae4d87bef7c2d6a:10799e97ab3db078a2b88d61c0748c' FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM aspirante_medico WHERE aspirante_id = @asp);
 INSERT INTO aspirante_contacto_emergencia (aspirante_id, nombre, telefono, telefono_emergencia2, telefono_emergencia3)
 SELECT @asp, 'Contacto de emergencia', '3007654321', NULL, NULL FROM DUAL

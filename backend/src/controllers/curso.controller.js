@@ -2,6 +2,7 @@ const { pool, CAT }   = require('../config/db');
 const { handleError } = require('../utils/response.utils');
 const { construirFiltroPeriodo } = require('../utils/db.utils');
 const { filtroSede, sedeParaEscritura } = require('../utils/sede.utils');
+const { verificarCupo, mensajeLimite } = require('../utils/compania.utils');
 
 const ESTADOS_FINALES = [CAT.grpEstado.FINALIZADO, CAT.grpEstado.CANCELADO];
 
@@ -67,17 +68,27 @@ async function crear(req, res) {
   // La sede sale de la sesión; el body no puede elegirla.
   const sedeId = sedeParaEscritura(req, req.body.sede_id);
   if (!sedeId) return res.status(400).json({ error: 'Sede requerida' });
+  const conn = await pool.getConnection();
   try {
-    const [resultado] = await pool.execute(
+    await conn.beginTransaction();
+    // Límite del plan (p. ej. Profesional: 3 cursos activos por cuenta). Bloquea la compañía hasta el commit.
+    const cupo = await verificarCupo(conn, sedeId, 'cursos');
+    if (!cupo.ok) {
+      await conn.rollback();
+      return res.status(403).json({ error: mensajeLimite('cursos', cupo), code: 'LIMITE_PLAN' });
+    }
+    const [resultado] = await conn.execute(
       `INSERT INTO curso
          (nombre, descripcion, requerimientos_inscripcion, intensidad_horaria, certificable, sede_id, created_by)
        VALUES (?,?,?,?,1,?,?)`,
       [nombre, descripcion || null, requerimientos_inscripcion || null, intensidad_horaria, sedeId, req.usuario.id]
     );
+    await conn.commit();
     res.status(201).json({ id: resultado.insertId, mensaje: 'Curso creado' });
   } catch (e) {
+    await conn.rollback();
     handleError(res, e, 'crear curso', 'Error al crear curso');
-  }
+  } finally { conn.release(); }
 }
 
 async function actualizar(req, res) {
@@ -141,27 +152,39 @@ async function desactivar(req, res) {
 
 async function activar(req, res) {
   const cursoId = req.params.id;
+  const conn = await pool.getConnection();
   try {
+    await conn.beginTransaction();
     const paramsCurso = [cursoId];
-    const [filaCurso] = await pool.execute(
-      `SELECT id, activo FROM curso WHERE id = ? AND deleted_at IS NULL${filtroSede(req, 'sede_id', paramsCurso)}`,
+    const [filaCurso] = await conn.execute(
+      `SELECT id, activo, sede_id FROM curso WHERE id = ? AND deleted_at IS NULL${filtroSede(req, 'sede_id', paramsCurso)}`,
       paramsCurso
     );
     if (filaCurso.length === 0) {
+      await conn.rollback();
       return res.status(404).json({ error: 'Curso no encontrado' });
     }
     if (filaCurso[0].activo) {
+      await conn.rollback();
       return res.status(409).json({ error: 'El curso ya está activo' });
     }
+    // Reactivar también cuenta contra el límite del plan (si no, se burlaría desactivando y reactivando).
+    const cupo = await verificarCupo(conn, filaCurso[0].sede_id, 'cursos');
+    if (!cupo.ok) {
+      await conn.rollback();
+      return res.status(403).json({ error: mensajeLimite('cursos', cupo), code: 'LIMITE_PLAN' });
+    }
 
-    await pool.execute(
+    await conn.execute(
       'UPDATE curso SET activo = 1 WHERE id = ?',
       [cursoId]
     );
+    await conn.commit();
     res.json({ mensaje: 'Curso activado correctamente' });
   } catch (e) {
+    await conn.rollback();
     handleError(res, e, 'activar curso', 'Error al activar curso');
-  }
+  } finally { conn.release(); }
 }
 
 module.exports = { listar, crear, actualizar, desactivar, activar };

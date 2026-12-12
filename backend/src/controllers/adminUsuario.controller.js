@@ -5,6 +5,7 @@ const { registrarAuditoria } = require('../middleware/audit.middleware');
 const { errorPasswordNueva } = require('../utils/validacion.reglas');
 const { alcanceSede, esSupervisor, enteroPositivo, sincronizarEstadoSede } = require('../utils/sede.utils');
 const { idDeCuerpo } = require('../utils/ubicacion.utils');
+const { resolverCompaniaParaCuenta } = require('../utils/compania.utils');
 
 // Gestión de cuentas ADMIN. Regla de negocio: cada sede tiene UN único administrador.
 //  · Solo el SUPERVISOR crea administradores, y siempre junto con su sede nueva
@@ -46,10 +47,12 @@ async function listar(req, res) {
               u.activo, u.ultimo_login, u.created_at,
               r.nombre AS rol, u.sede_id, s.nombre AS sede_nombre, c.nombre AS ciudad_nombre,
               c.pais, s.direccion AS sede_direccion, s.telefono AS sede_telefono,
-              s.email AS sede_email, s.activo AS sede_activa
+              s.email AS sede_email, s.activo AS sede_activa,
+              co.id AS compania_id, co.nombre AS compania_nombre, co.tipo AS compania_tipo, co.plan AS compania_plan
        FROM usuario u
        JOIN rol r         ON u.rol_id = r.id
        LEFT JOIN sede s   ON s.id = u.sede_id
+       LEFT JOIN compania co ON co.id = s.compania_id
        LEFT JOIN ciudad c ON c.id = s.ciudad_id
        WHERE u.rol_id = ?${cond}
        ORDER BY s.nombre, u.nombre_completo`,
@@ -123,9 +126,14 @@ async function crear(req, res) {
     const [[ciudad]] = await conn.execute('SELECT id FROM ciudad WHERE id = ?', [sede.ciudad_id]);
     if (!ciudad) { await conn.rollback(); return res.status(400).json({ error: 'La ciudad seleccionada no existe' }); }
 
+    // Toda cuenta institucional (sede) pertenece a una compañía: existente (con cupo), nueva o la
+    // «Institucional» automática. El tipo PROFESIONAL (B2C) admite una única cuenta.
+    const comp = await resolverCompaniaParaCuenta(conn, req.body, sede.nombre);
+    if (comp.error) { await conn.rollback(); return res.status(comp.status).json({ error: comp.error }); }
+
     const [rs] = await conn.execute(
-      'INSERT INTO sede (ciudad_id, nombre, direccion, telefono, email) VALUES (?,?,?,?,?)',
-      [ciudad.id, sede.nombre, sede.direccion, sede.telefono, sede.email]
+      'INSERT INTO sede (compania_id, ciudad_id, nombre, direccion, telefono, email) VALUES (?,?,?,?,?,?)',
+      [comp.companiaId, ciudad.id, sede.nombre, sede.direccion, sede.telefono, sede.email]
     );
     const sedeId = rs.insertId;
     const [ru] = await conn.execute(
@@ -135,7 +143,7 @@ async function crear(req, res) {
     await conn.commit();
 
     await registrarAuditoria({ tabla: 'sede', operacion: 'CREATE', registroId: sedeId,
-      usuarioId: req.usuario.id, sedeId, datoDespues: { ...sede, administrador_id: ru.insertId }, req });
+      usuarioId: req.usuario.id, sedeId, datoDespues: { ...sede, compania_id: comp.companiaId, administrador_id: ru.insertId }, req });
     await registrarAuditoria({ tabla: 'usuario', operacion: 'CREATE', registroId: ru.insertId,
       usuarioId: req.usuario.id, sedeId, datoDespues: { rol: 'ADMIN', sede_id: sedeId, nombre_usuario }, req });
     res.status(201).json({ id: ru.insertId, sede_id: sedeId, mensaje: 'Administrador y sede creados' });

@@ -3,14 +3,14 @@ import { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.jsx';
 import Icon from '../common/Icon.jsx';
-import { NAV_ADMIN, NAV_INSTRUCTOR, NAV_SUPERVISOR } from './navConfig.js';
+import { NAV_ADMIN, NAV_INSTRUCTOR, NAV_SUPERVISOR, NAV_GERENTE } from './navConfig.js';
 import styles from './Sidebar.module.css';
 
 const LS_KEY = 'sidebar_collapsed';
 
 export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
-  const { esAdmin, esInstructor } = useAuth();
-  const nav = esAdmin ? NAV_ADMIN : esInstructor ? NAV_INSTRUCTOR : NAV_SUPERVISOR;
+  const { esAdmin, esInstructor, esGerente } = useAuth();
+  const nav = esAdmin ? NAV_ADMIN : esInstructor ? NAV_INSTRUCTOR : esGerente ? NAV_GERENTE : NAV_SUPERVISOR;
 
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(LS_KEY) === 'true'; }

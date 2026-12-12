@@ -14,3 +14,6 @@ export { default as PerfilService }       from './perfil.service';
 export { default as LugarService }        from './lugar.service';
 export { default as RespaldoService }    from './respaldo.service';
 export { default as UbicacionService }  from './ubicacion.service';
+export { default as CompaniaService }  from './compania.service';
+export { default as ContactoService }  from './contacto.service';
+export { ContactoPublicoService }       from './contacto.service';

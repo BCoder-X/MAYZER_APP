@@ -122,3 +122,6 @@
 .topbar-logout:hover { color: var(--red); background: rgba(220,38,38,.08); border-color: rgba(220,38,38,.25); }
 .topbar-logout:active { transform: scale(.96); }
 .topbar-logout:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+.topbar-badge { flex-shrink: 0; }
+@media (max-width: 640px) { .topbar-badge { display: none; } }

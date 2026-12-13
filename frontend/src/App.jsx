@@ -22,6 +22,7 @@ const Instructores    = lazy(() => import('./pages/admin/Instructores.jsx'));
 const Calendario      = lazy(() => import('./pages/admin/Calendario.jsx'));
 const Reportes        = lazy(() => import('./pages/admin/Reportes.jsx'));
 const Empresas        = lazy(() => import('./pages/admin/Empresas.jsx'));
+const Instituciones   = lazy(() => import('./pages/admin/Instituciones.jsx'));
 const Ubicaciones     = lazy(() => import('./pages/admin/Ubicaciones.jsx'));
 const Administradores = lazy(() => import('./pages/admin/Administradores.jsx'));
 const Respaldos       = lazy(() => import('./pages/admin/Respaldos.jsx'));
@@ -31,6 +32,8 @@ const PlanesPage      = lazy(() => import('./pages/public/Planes.jsx'));
 const Acerca          = lazy(() => import('./pages/public/Acerca.jsx'));
 const Contacto        = lazy(() => import('./pages/public/Contacto.jsx'));
 const Companias       = lazy(() => import('./pages/admin/Companias.jsx'));
+const GestionPlanes   = lazy(() => import('./pages/admin/GestionPlanes.jsx'));
+const ReportarProblema = lazy(() => import('./pages/admin/ReportarProblema.jsx'));
 const Contactos       = lazy(() => import('./pages/admin/Contactos.jsx'));
 
 function PageSpinner() {
@@ -96,8 +99,11 @@ function AppRoutes() {
             <Route path="calendario"   element={<RutaProtegida rolesPermitidos={[ROL.ADMIN, ROL.INSTRUCTOR]}><Calendario /></RutaProtegida>} />
             <Route path="reportes"     element={<RutaProtegida rolesPermitidos={[ROL.ADMIN]}><Reportes /></RutaProtegida>} />
             <Route path="empresas"     element={<RutaProtegida rolesPermitidos={[ROL.ADMIN]}><Empresas /></RutaProtegida>} />
+            <Route path="instituciones" element={<RutaProtegida rolesPermitidos={[ROL.ADMIN]}><Instituciones /></RutaProtegida>} />
             <Route path="ubicaciones"  element={<RutaProtegida rolesPermitidos={[ROL.SUPERVISOR]}><Ubicaciones /></RutaProtegida>} />
             <Route path="companias"   element={<RutaProtegida rolesPermitidos={[ROL.SUPERVISOR]}><Companias /></RutaProtegida>} />
+            <Route path="gestion-planes" element={<RutaProtegida rolesPermitidos={[ROL.SUPERVISOR]}><GestionPlanes /></RutaProtegida>} />
+            <Route path="reportar-problema" element={<RutaProtegida rolesPermitidos={[ROL.ADMIN, ROL.INSTRUCTOR]}><ReportarProblema /></RutaProtegida>} />
             <Route path="contactos"   element={<RutaProtegida rolesPermitidos={[ROL.SUPERVISOR]}><Contactos /></RutaProtegida>} />
             <Route path="administradores" element={<RutaProtegida rolesPermitidos={[ROL.SUPERVISOR]}><Administradores /></RutaProtegida>} />
             <Route path="respaldos" element={<RutaProtegida rolesPermitidos={[ROL.SUPERVISOR]}><Respaldos /></RutaProtegida>} />

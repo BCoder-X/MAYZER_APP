@@ -2,18 +2,20 @@ const { pool }        = require('../config/db');
 const { cifrar, descifrar } = require('../utils/crypto.utils');
 const { handleError } = require('../utils/response.utils');
 const { enteroPositivo } = require('../utils/sede.utils');
+const { obtenerPlan } = require('../utils/plan.utils');
 const { registrarAuditoria } = require('../middleware/audit.middleware');
 
-// Contacto comercial y soporte técnico (formularios públicos). Las solicitudes se GUARDAN en la base de
-// datos (correo y teléfono cifrados) y las atiende el SUPERVISOR desde su bandeja. No se envía correo
-// automático: el mensaje de éxito solo confirma que la solicitud quedó registrada.
+// Contacto COMERCIAL (formulario público). Las solicitudes se GUARDAN en la base de datos (correo y teléfono
+// cifrados) y las atiende el SUPERVISOR desde su bandeja. No se envía correo automático: el mensaje de éxito
+// solo confirma que la solicitud quedó registrada.
+// Desde 2.1 el reporte de problemas ya NO es público: lo hacen los administradores e instructores desde su
+// panel (ver reporteProblema.controller). Las filas SOPORTE anteriores se conservan y siguen visibles.
 
 const RE_NOMBRE   = /^[a-zA-ZÁÉÍÓÚÑÜáéíóúñü][a-zA-ZÁÉÍÓÚÑÜáéíóúñü\s.'-]*$/;
 const RE_EMAIL    = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RE_TELEFONO = /^[0-9+()\-\s]{7,20}$/;
 
 const MOTIVOS_COMERCIAL = ['INFORMACION', 'COTIZACION', 'CONTRATACION', 'DEMOSTRACION'];
-const CATEGORIAS_SOPORTE = ['ACCESO', 'ERROR', 'INCIDENTE_TECNICO', 'CONSULTA'];
 const TIPOS_CLIENTE = ['PROFESIONAL', 'EMPRESARIAL'];
 const ESTADOS = ['NUEVA', 'EN_GESTION', 'CERRADA'];
 
@@ -37,10 +39,10 @@ function validarComun(b, errores) {
 async function guardar(res, f) {
   const [r] = await pool.execute(
     `INSERT INTO contacto_solicitud
-       (tipo, nombre, organizacion, email, telefono, tipo_cliente, cuentas_requeridas, categoria, mensaje, informacion_adicional)
-     VALUES (?,?,?,?,?,?,?,?,?,?)`,
+       (tipo, nombre, organizacion, email, telefono, tipo_cliente, cuentas_requeridas, plan_interes, categoria, mensaje, informacion_adicional)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
     [f.tipo, f.nombre, f.organizacion ?? null, cifrar(f.email), f.telefono ? cifrar(f.telefono) : null, f.tipoCliente,
-     f.cuentas ?? null, f.categoria, f.mensaje, f.informacion ?? null]);
+     f.cuentas ?? null, f.plan ?? null, f.categoria, f.mensaje, f.informacion ?? null]);
   res.status(201).json({ id: r.insertId, mensaje: 'Tu solicitud quedó registrada. Nuestro equipo te responderá al correo indicado.' });
 }
 
@@ -62,26 +64,17 @@ async function crearComercial(req, res) {
     if (cuentas === null || !Number.isInteger(cuentas) || cuentas < 1 || cuentas > 1000) errores.cuentas = 'Indica cuántas cuentas necesitas (1 a 1000)';
     else if (c.tipoCliente === 'PROFESIONAL' && cuentas !== 1) errores.cuentas = 'El plan Profesional incluye una cuenta individual';
     if (!MOTIVOS_COMERCIAL.includes(motivo)) errores.motivo = 'Selecciona el motivo de contacto';
+    // Plan de interés (opcional): debe existir, estar visible y corresponder al tipo de cliente.
+    const codigoPlan = texto(b.plan);
+    if (codigoPlan) {
+      const plan = await obtenerPlan(pool, codigoPlan);
+      if (!plan || !plan.activo) errores.plan = 'El plan seleccionado no está disponible';
+      else if ((plan.segmento === 'B2C') !== (c.tipoCliente === 'PROFESIONAL')) errores.plan = 'El plan no corresponde al tipo de cliente';
+    }
     if (Object.keys(errores).length) return res.status(400).json({ error: 'Revisa los campos marcados', errores });
     await guardar(res, { tipo: 'COMERCIAL', nombre: c.nombre, organizacion: organizacion || null, email: c.email,
-      telefono, tipoCliente: c.tipoCliente, cuentas, categoria: motivo, mensaje: c.mensaje });
+      telefono, tipoCliente: c.tipoCliente, cuentas, plan: codigoPlan || null, categoria: motivo, mensaje: c.mensaje });
   } catch (e) { handleError(res, e, 'contacto.comercial', 'No se pudo registrar tu solicitud'); }
-}
-
-// POST /api/public/contacto/soporte
-async function crearSoporte(req, res) {
-  try {
-    const b = req.body ?? {};
-    const errores = {};
-    const c = validarComun(b, errores);
-    const categoria = texto(b.categoria);
-    const informacion = typeof b.informacion_adicional === 'string' ? b.informacion_adicional.trim() : '';
-    if (!CATEGORIAS_SOPORTE.includes(categoria)) errores.categoria = 'Selecciona la categoría del problema';
-    if (informacion.length > 1000) errores.informacion_adicional = 'Máximo 1000 caracteres';
-    if (Object.keys(errores).length) return res.status(400).json({ error: 'Revisa los campos marcados', errores });
-    await guardar(res, { tipo: 'SOPORTE', nombre: c.nombre, email: c.email, tipoCliente: c.tipoCliente,
-      categoria, mensaje: c.mensaje, informacion: informacion || null });
-  } catch (e) { handleError(res, e, 'contacto.soporte', 'No se pudo registrar tu solicitud'); }
 }
 
 // GET /api/contactos?tipo=COMERCIAL|SOPORTE&estado=NUEVA|EN_GESTION|CERRADA — SUPERVISOR
@@ -97,7 +90,7 @@ async function listar(req, res) {
       cond.push('estado = ?'); params.push(req.query.estado);
     }
     const [filas] = await pool.execute(
-      `SELECT id, tipo, nombre, organizacion, email, telefono, tipo_cliente, cuentas_requeridas, categoria,
+      `SELECT id, tipo, nombre, organizacion, email, telefono, tipo_cliente, cuentas_requeridas, plan_interes, categoria,
               mensaje, informacion_adicional, estado, created_at
        FROM contacto_solicitud ${cond.length ? 'WHERE ' + cond.join(' AND ') : ''}
        ORDER BY FIELD(estado, 'NUEVA', 'EN_GESTION', 'CERRADA'), created_at DESC LIMIT 300`, params);
@@ -120,4 +113,4 @@ async function cambiarEstado(req, res) {
   } catch (e) { handleError(res, e, 'contacto.estado', 'Error al actualizar la solicitud'); }
 }
 
-module.exports = { crearComercial, crearSoporte, listar, cambiarEstado };
+module.exports = { crearComercial, listar, cambiarEstado };

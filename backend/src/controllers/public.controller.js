@@ -4,6 +4,7 @@ const { cifrar, hashBusqueda } = require('../utils/crypto.utils');
 const { handleError } = require('../utils/response.utils');
 const { MAX_ASPIRANTES, validarEmpresa, validarAspirante, validarFormaSolicitud } = require('../utils/validacion.reglas');
 const { enteroPositivo } = require('../utils/sede.utils');
+const { normalizarTipoEntidad } = require('../utils/tipoEntidad.utils');
 
 // Cursos ofrecidos por UNA sede (cada sede maneja su propio catálogo).
 async function listarCursos(req, res) {
@@ -172,7 +173,9 @@ async function crearSolicitudInterna(req, res) {
   const errorForma = validarFormaSolicitud(parsed);
   if (errorForma) return rechazar(errorForma);
 
-  const { empresa, curso_id, aspirantes, tipo_entidad = 'empresa' } = parsed;
+  const { empresa, curso_id, aspirantes } = parsed;
+  // «grupo SENA» (valor anterior a 2.1, de un formulario en caché) se acepta como «institucion».
+  const tipo_entidad = normalizarTipoEntidad(parsed.tipo_entidad ?? 'empresa');
   const sedeId = enteroPositivo(parsed.sede_id);
   // Ciudad elegida al inicio del flujo (distinta de empresa.ciudad_id, que es la de la empresa).
   const ciudadSedeId = enteroPositivo(parsed.ciudad_sede_id);

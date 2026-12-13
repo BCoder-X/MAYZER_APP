@@ -1,10 +1,10 @@
 import { useRef } from 'react';
-import { TIPO_ENTIDAD_INFO } from '../../constants/index.js';
+import { TIPO_ENTIDAD_PUBLICO } from '../../constants/index.js';
 import Icon from '../common/Icon.jsx';
 
 const ICONS = {
   empresa:      'building',
-  'grupo SENA': 'book',
+  institucion:  'award',
   persona:      'user',
 };
 
@@ -14,7 +14,7 @@ const ICONS = {
 //  · Espacio selecciona; Enter confirma la elección y avanza (onConfirm).
 export default function SeccionTipo({ tipoEntidad, onChange, onConfirm }) {
   const refs = useRef({});
-  const claves = Object.keys(TIPO_ENTIDAD_INFO);
+  const claves = Object.keys(TIPO_ENTIDAD_PUBLICO);
 
   function mover(desde, paso) {
     const i = (claves.indexOf(desde) + paso + claves.length) % claves.length;
@@ -39,7 +39,7 @@ export default function SeccionTipo({ tipoEntidad, onChange, onConfirm }) {
 
   return (
     <div className="fp-tipo-list" role="radiogroup" aria-label="Tipo de perfil">
-      {Object.entries(TIPO_ENTIDAD_INFO).map(([key, info]) => (
+      {Object.entries(TIPO_ENTIDAD_PUBLICO).map(([key, info]) => (
         <button
           key={key}
           ref={el => { refs.current[key] = el; }}

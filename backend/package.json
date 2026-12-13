@@ -1,6 +1,6 @@
 {
   "name": "mayzer-backend",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Backend de Mayzer - SENA Palmira",
   "author": "Bryan David López Campos (BCoder-X) <https://github.com/BCoder-X>",
   "main": "src/index.js",
@@ -26,7 +26,8 @@
     "test:correo": "node tests/integracion/correo.test.js",
     "test:seguridad": "node tests/seguridad/seguridad.test.js",
     "test:integracion": "bash tests/ejecutar_integracion.sh",
-    "db:migrar": "node src/scripts/migrar_2_0_0.js"
+    "db:migrar": "node src/scripts/migrar.js",
+    "test:planes": "node tests/integracion/planes.test.js"
   },
   "dependencies": {
     "archiver": "8.0.0",
@@ -50,7 +51,7 @@
       "minimatch": "11.0.9"
     }
   },
-  "mayzerVersion": "2.0.0.0",
+  "mayzerVersion": "2.1.0.0",
   "license": "UNLICENSED",
   "homepage": "https://github.com/BCoder-X"
 }

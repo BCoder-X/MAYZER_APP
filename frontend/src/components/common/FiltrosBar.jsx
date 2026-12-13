@@ -31,6 +31,8 @@ export default function FiltrosBar({
   cursos = [],
   ciudades = [],
   extra = null,
+  etiquetaEmpresa = 'Empresa',
+  placeholderEmpresa = 'Nombre o NIT de la empresa...',
 }) {
   const v = (clave, fallback = '') => valores[clave] ?? fallback;
 
@@ -50,10 +52,10 @@ export default function FiltrosBar({
 
       {campos.includes('empresa') && (
         <div className="filter-group">
-          <label>Empresa</label>
+          <label>{etiquetaEmpresa}</label>
           <input
             className="filter-input filter-search"
-            placeholder="Nombre o NIT de la empresa..."
+            placeholder={placeholderEmpresa}
             value={v('empresa')}
             onChange={e => onChange('empresa', e.target.value)}
           />

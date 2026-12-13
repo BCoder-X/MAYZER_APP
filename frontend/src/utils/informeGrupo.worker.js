@@ -4,6 +4,9 @@ import {
   estValor, estCelda, encabezadoMayzer, VACIA,
 } from './excelEstilos.js';
 
+// Tipo de solicitante legible en el informe (los datos guardan el código).
+const ETIQUETA_TIPO = { empresa: 'Empresa', institucion: 'Institución', 'grupo SENA': 'Institución', persona: 'Independiente' };
+
 const borde = (c = C.GRIS_BORDE_L) => ({
   top:    { style: 'thin', color: { rgb: c } },
   bottom: { style: 'thin', color: { rgb: c } },
@@ -113,7 +116,7 @@ function construirWorkbook(g, fechaInicioFmt, fechaFinFmt) {
         // Empresa
         a.empresa            || '—',
         a.nit                || '—',
-        a.tipo_entidad       || '—',
+        ETIQUETA_TIPO[a.tipo_entidad] || a.tipo_entidad || '—',
         a.empresa_email      || '—',
         a.empresa_telefono   || '—',
         a.empresa_direccion  || '—',

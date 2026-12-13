@@ -1,6 +1,6 @@
 # Informe del relanzamiento comercial — MAYZER 2.0.0.0 (11-dic-2026)
 
-Partida: `mayzer_doploy.zip` (1.0.0.0 con corrección para Dokploy). Resultado: 2.0.0.0. **Estado del deploy: NO desplegado** (este trabajo no tiene acceso al VPS ni a Dokploy); queda el procedimiento verificado en `DOKPLOY.md`.
+Partida: `mayzer_doploy.zip` (1.0.0.0 con corrección para Dokploy). Resultado: 2.0.0.0, corregido en 2.0.0.1 (build del servicio de respaldos; ver `CHANGELOG.md`). **Estado del deploy: NO desplegado** (este trabajo no tiene acceso al VPS ni a Dokploy); queda el procedimiento verificado en `DOKPLOY.md`.
 
 ## 1. Diagnóstico inicial
 - **Stack:** React 19 + Vite (frontend), Node/Express (backend, JWT corto + refresh en cookie), MySQL 8.4; Docker Compose + Nginx; Dokploy.

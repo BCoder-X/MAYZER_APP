@@ -1,6 +1,6 @@
 {
   "name": "mayzer-frontend",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "Bryan David López Campos (BCoder-X) <https://github.com/BCoder-X>",
   "private": true,
   "type": "module",
@@ -31,7 +31,7 @@
     "vite": "8.4.0",
     "vitest": "^5.0.4"
   },
-  "mayzerVersion": "2.0.0.0",
+  "mayzerVersion": "2.1.0.0",
   "license": "UNLICENSED",
   "homepage": "https://github.com/BCoder-X"
 }

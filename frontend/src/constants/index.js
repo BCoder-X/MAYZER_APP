@@ -60,11 +60,15 @@ export const ASP_VACIO = {
   laboral:  { nivel_academico: '', cargo: '', area_trabajo: '', sector: '', vinculacion: '' },
 };
 
-export const TIPO_ENTIDAD_INFO = {
+// Tipos de solicitante del formulario PÚBLICO: Empresa, Institución (antes «Grupo SENA») e Independiente.
+export const TIPO_ENTIDAD_PUBLICO = {
   empresa:     { label: 'Empresa',               desc: 'Registro para empresas del sector industrial.' },
-  'grupo SENA':{ label: 'Grupo SENA',            desc: 'Aprendices o grupos vinculados a SENA.' },
+  institucion: { label: 'Institución',           desc: 'Instituciones, entidades u organizaciones que solicitan formación para sus grupos.' },
   persona:     { label: 'Persona independiente', desc: 'Individuo sin vínculo empresarial. Se registrará simultáneamente como empresa y aspirante.' },
 };
+
+// Tipos que existen en los DATOS: se usan para etiquetas y filtros del panel (mismos valores que el formulario).
+export const TIPO_ENTIDAD_INFO = TIPO_ENTIDAD_PUBLICO;
 
 export const ROL = {
   ADMIN:        1,

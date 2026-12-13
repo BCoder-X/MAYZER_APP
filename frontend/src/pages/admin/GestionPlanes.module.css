@@ -1,0 +1,11 @@
+.cardTable { padding: 0; overflow: hidden; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.codigo { font-size: 11px; color: var(--text-tertiary); margin-top: 3px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.oculto { opacity: .62; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.checks { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 6px 0 4px; font-size: 14px; }
+.checks label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.error { color: var(--red); font-size: 12.5px; margin-top: 4px; }
+.sugerido { margin-top: 8px; }
+.nota { margin: 14px 2px 0; font-size: 13px; line-height: 1.55; max-width: 90ch; }
+@media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }

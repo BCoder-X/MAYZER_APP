@@ -197,7 +197,13 @@ async function main() {
   log(SOLO_VERIFICAR
     ? (aplicados ? `Faltan ${aplicados} paso(s).` : 'La base ya está en 2.0.0.')
     : (aplicados ? `Migración completada (${aplicados} paso(s)).` : 'Nada que migrar: la base ya está en 2.0.0.'));
-  process.exitCode = SOLO_VERIFICAR && aplicados ? 1 : 0;
+  return aplicados;
 }
 
-main().catch((e) => { console.error('[migrar 2.0.0] ERROR:', e.message); process.exit(1); });
+module.exports = { main };
+
+// Ejecución directa: `node src/scripts/migrar_2_0_0.js [--verificar]`. Normalmente se usa `npm run db:migrar` (migrar.js).
+if (require.main === module) {
+  main().then((n) => { process.exitCode = SOLO_VERIFICAR && n ? 1 : 0; })
+    .catch((e) => { console.error('[migrar 2.0.0] ERROR:', e.message); process.exit(1); });
+}

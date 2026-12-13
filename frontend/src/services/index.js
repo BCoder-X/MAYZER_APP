@@ -17,3 +17,5 @@ export { default as UbicacionService }  from './ubicacion.service';
 export { default as CompaniaService }  from './compania.service';
 export { default as ContactoService }  from './contacto.service';
 export { ContactoPublicoService }       from './contacto.service';
+export { default as PlanService }              from './plan.service';
+export { default as ReporteProblemaService }   from './reporteProblema.service';

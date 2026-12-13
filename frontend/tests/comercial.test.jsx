@@ -20,12 +20,15 @@ import PublicFooter, { COLUMNAS_FOOTER, CONTACTO_FOOTER } from '../src/component
 import Contacto from '../src/pages/public/Contacto.jsx';
 import InicioGerente from '../src/pages/admin/InicioGerente.jsx';
 
+const B2B_CAR = ['Instructores y cursos sin tope numérico (uso razonable)', 'Gestión institucional completa por cuenta', 'Supervisión empresarial centralizada con perfil de gerente'];
 const PLANES = [
-  { codigo: 'PROFESIONAL', nombre: 'Profesional', segmento: 'B2C', precioMensual: 79900, cuentas: 1, precioPorCuenta: 79900, maxInstructores: 2, maxCursos: 3 },
-  { codigo: 'INSTITUCIONAL', nombre: 'Institucional', segmento: 'B2B', precioMensual: 179900, cuentas: 1, precioPorCuenta: 179900, maxInstructores: null, maxCursos: null },
-  { codigo: 'EMPRESARIAL', nombre: 'Empresarial', segmento: 'B2B', precioMensual: 799500, cuentas: 5, precioPorCuenta: 159900, maxInstructores: null, maxCursos: null },
-  { codigo: 'EMPRESARIAL_PLUS', nombre: 'Empresarial Plus', segmento: 'B2B', precioMensual: 1499000, cuentas: 10, precioPorCuenta: 149900, maxInstructores: null, maxCursos: null },
-  { codigo: 'CORPORATIVO', nombre: 'Corporativo', segmento: 'B2B', precioMensual: 2798000, cuentas: 20, precioPorCuenta: 139900, maxInstructores: null, maxCursos: null },
+  { codigo: 'PROFESIONAL', nombre: 'Profesional', segmento: 'B2C', precioMensual: 79900, cuentas: 1, precioPorCuenta: 79900, maxInstructores: 2, maxCursos: 3, descripcion: '', destacado: false,
+    caracteristicas: ['Hasta 2 instructores', 'Hasta 3 cursos activos', 'Una cuenta individual', 'Gestión de cursos, estudiantes y aspirantes'] },
+  { codigo: 'INSTITUCIONAL', nombre: 'Institucional', segmento: 'B2B', precioMensual: 179900, cuentas: 1, precioPorCuenta: 179900, maxInstructores: null, maxCursos: null, descripcion: 'Una cuenta institucional', destacado: false, caracteristicas: B2B_CAR },
+  { codigo: 'EMPRESARIAL', nombre: 'Empresarial', segmento: 'B2B', precioMensual: 799500, cuentas: 5, precioPorCuenta: 159900, maxInstructores: null, maxCursos: null, descripcion: '5 cuentas institucionales', destacado: true, caracteristicas: B2B_CAR },
+  { codigo: 'PAQUETE_7', nombre: 'Paquete 7 cuentas', segmento: 'B2B', precioMensual: 1050000, cuentas: 7, precioPorCuenta: 150000, maxInstructores: null, maxCursos: null, descripcion: 'Siete sedes', destacado: false, caracteristicas: ['Soporte prioritario', 'Reportes avanzados'] },
+  { codigo: 'EMPRESARIAL_PLUS', nombre: 'Empresarial Plus', segmento: 'B2B', precioMensual: 1499000, cuentas: 10, precioPorCuenta: 149900, maxInstructores: null, maxCursos: null, descripcion: '10 cuentas institucionales', destacado: false, caracteristicas: B2B_CAR },
+  { codigo: 'CORPORATIVO', nombre: 'Corporativo', segmento: 'B2B', precioMensual: 2798000, cuentas: 20, precioPorCuenta: 139900, maxInstructores: null, maxCursos: null, descripcion: '20 cuentas institucionales', destacado: false, caracteristicas: B2B_CAR },
 ];
 const norm = (t) => t.replace(/[\u00a0\u202f]/g, ' ');
 
@@ -61,12 +64,14 @@ describe('Planes y precios', () => {
     await screen.findByRole('heading', { name: /profesional independiente/i });
     expect(norm(document.getElementById('b2c').textContent)).toContain('$ 79.900');
     const filas = screen.getAllByRole('row').filter(r => r.dataset.plan);
-    expect(filas.map(r => r.dataset.plan)).toEqual(['INSTITUCIONAL', 'EMPRESARIAL', 'EMPRESARIAL_PLUS', 'CORPORATIVO']);
+    expect(filas.map(r => r.dataset.plan)).toEqual(['INSTITUCIONAL', 'EMPRESARIAL', 'PAQUETE_7', 'EMPRESARIAL_PLUS', 'CORPORATIVO']);   // incluye el paquete personalizado
     const emp = norm(filas[1].textContent);
     expect(emp).toContain('799.500'); expect(emp).toContain('159.900'); expect(emp).toContain('5');
-    expect(norm(filas[3].textContent)).toContain('2.798.000');
+    expect(norm(filas[2].textContent)).toContain('1.050.000'); expect(norm(filas[2].textContent)).toContain('Paquete 7 cuentas'); expect(norm(filas[2].textContent)).toContain('150.000');
+    expect(norm(filas[4].textContent)).toContain('2.798.000');
     expect(screen.getByText(/hasta 2 instructores/i)).toBeInTheDocument();
     expect(screen.getByText(/hasta 3 cursos activos/i)).toBeInTheDocument();
+    expect(screen.getByText('Soporte prioritario')).toBeInTheDocument();   // características propias de cada plan
     expect(screen.getByText(/valores de referencia/i)).toBeInTheDocument();
     expect(screen.getByText(/no realiza cobros en línea/i)).toBeInTheDocument();
   });
@@ -89,30 +94,29 @@ describe('Planes y precios', () => {
 });
 
 describe('Footer', () => {
-  it('tiene todas las secciones y separa «Comprar MAYZER» de «Reportar un problema»', () => {
+  it('tiene todas las secciones; lo comercial queda aparte y el reporte de problemas apunta al panel', () => {
     render(<MemoryRouter><PublicFooter /></MemoryRouter>);
-    for (const t of ['Plataforma', 'Empresa', 'Ayuda y soporte', 'Contacto comercial', 'Comprar MAYZER', 'Reportar un problema']) {
+    for (const t of ['Plataforma', 'Empresa', 'Ayuda y soporte', 'Contacto comercial', 'Comprar MAYZER']) {
       expect(screen.getAllByRole('heading', { name: t }).length).toBeGreaterThan(0);
     }
+    expect(screen.queryByRole('heading', { name: 'Reportar un problema' })).toBeNull();   // ya no es un canal público
     expect(screen.getAllByText(/gestión integral de cursos/i).length).toBeGreaterThan(0);
     for (const t of ['Solicitud de información', 'Cotizaciones empresariales', 'Contratación de cuentas', 'Solicitud de demostración']) {
       expect(screen.getByRole('link', { name: t }).getAttribute('href')).toMatch(/tipo=comercial/);
     }
-    for (const t of ['Problemas de acceso', 'Errores de funcionamiento', 'Incidentes técnicos', 'Consultas de soporte']) {
-      expect(screen.getByRole('link', { name: t }).getAttribute('href')).toMatch(/tipo=soporte/);
-    }
+    expect(screen.getByRole('link', { name: /reportar un problema/i })).toHaveAttribute('href', '/reportar-problema');
     expect(screen.getByRole('link', { name: /política de privacidad/i })).toHaveAttribute('href', '/ayuda#privacidad');
     expect(screen.getByRole('link', { name: /términos y condiciones/i })).toHaveAttribute('href', '/ayuda#condiciones');
     expect(screen.getByText(/pendientes de validación jurídica/i)).toBeInTheDocument();
   });
-  it('todo enlace interno apunta a una ruta pública que existe', () => {
-    const existentes = ['/', '/planes', '/acerca', '/contacto', '/ayuda', '/solicitud'];
+  it('todo enlace interno apunta a una ruta que existe', () => {
+    const existentes = ['/', '/planes', '/acerca', '/contacto', '/ayuda', '/solicitud', '/reportar-problema'];
     const todos = [...COLUMNAS_FOOTER, ...CONTACTO_FOOTER].flatMap(g => g.enlaces.map(e => e.to));
     for (const to of todos) expect(existentes).toContain(to.split('#')[0].split('?')[0] || '/');
   });
 });
 
-describe('Contacto', () => {
+describe('Contacto comercial', () => {
   const montar = (ruta = '/contacto') => render(
     <MemoryRouter initialEntries={[ruta]}><Routes><Route path="/contacto" element={<Contacto />} /></Routes></MemoryRouter>);
 
@@ -125,11 +129,23 @@ describe('Contacto', () => {
     expect(ContactoPublicoService.comercial).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Nombre')).toHaveFocus();
   });
-  it('envía la solicitud comercial y solo confirma el registro que devuelve el servidor', async () => {
+  it('el plan de interés sale del catálogo (incluye paquetes) y completa tipo de cliente y cuentas', async () => {
+    montar();
+    const sel = await screen.findByLabelText(/plan de interés/i);
+    await waitFor(() => expect(within(sel).getByRole('option', { name: /paquete 7 cuentas/i })).toBeInTheDocument());
+    expect(within(sel).queryByRole('option', { name: /^profesional/i })).toBeNull();   // cliente empresarial: solo planes B2B
+    await userEvent.selectOptions(sel, 'PAQUETE_7');
+    expect(screen.getByLabelText(/cantidad de cuentas que necesita/i)).toHaveValue(7);
+    await userEvent.selectOptions(screen.getByLabelText('Tipo de cliente'), 'PROFESIONAL');
+    expect(screen.getByLabelText(/plan de interés/i)).toHaveValue('');           // el plan B2B ya no corresponde
+    expect(within(screen.getByLabelText(/plan de interés/i)).getByRole('option', { name: /^profesional/i })).toBeInTheDocument();
+  });
+  it('envía la solicitud comercial con el plan y solo confirma el registro que devuelve el servidor', async () => {
     ContactoPublicoService.comercial.mockResolvedValue({ data: { id: 1, mensaje: 'Tu solicitud quedó registrada. Nuestro equipo te responderá.' } });
     montar('/contacto?tipo=comercial&motivo=COTIZACION&plan=EMPRESARIAL');
     const u = userEvent.setup();
-    expect(screen.getByLabelText(/cantidad de cuentas que necesita/i)).toHaveValue(5);
+    await waitFor(() => expect(screen.getByLabelText(/cantidad de cuentas que necesita/i)).toHaveValue(5));
+    expect(screen.getByLabelText(/plan de interés/i)).toHaveValue('EMPRESARIAL');
     await u.type(screen.getByLabelText('Nombre'), 'Laura Gómez');
     await u.type(screen.getByLabelText('Correo electrónico'), 'laura@empresa.co');
     await u.type(screen.getByLabelText('Teléfono'), '3001234567');
@@ -137,43 +153,43 @@ describe('Contacto', () => {
     await u.type(screen.getByLabelText('Mensaje'), 'Queremos cotizar cinco cuentas.');
     await u.click(screen.getByRole('button', { name: /enviar solicitud/i }));
     await waitFor(() => expect(ContactoPublicoService.comercial).toHaveBeenCalledTimes(1));
-    expect(ContactoPublicoService.comercial.mock.calls[0][0]).toMatchObject({ tipo_cliente: 'EMPRESARIAL', cuentas: 5, motivo: 'COTIZACION', nombre: 'Laura Gómez', telefono: '3001234567' });
+    expect(ContactoPublicoService.comercial.mock.calls[0][0]).toMatchObject({ tipo_cliente: 'EMPRESARIAL', cuentas: 5, motivo: 'COTIZACION', plan: 'EMPRESARIAL', nombre: 'Laura Gómez', telefono: '3001234567' });
     expect(await screen.findByText('Solicitud registrada')).toBeInTheDocument();
     expect(screen.getByText(/te responderá/i)).toBeInTheDocument();
   });
   it('no simula el éxito: ante un fallo de red muestra el error y conserva el formulario', async () => {
-    ContactoPublicoService.soporte.mockRejectedValue(Object.assign(new Error('red'), {}));
-    montar('/contacto?tipo=soporte&categoria=ACCESO');
+    ContactoPublicoService.comercial.mockRejectedValue(new Error('red'));
+    montar('/contacto?motivo=INFORMACION');
     const u = userEvent.setup();
-    expect(screen.getByLabelText('Categoría del problema')).toHaveValue('ACCESO');
     await u.type(screen.getByLabelText('Nombre'), 'Carlos Ruiz');
-    await u.type(screen.getByLabelText('Correo'), 'carlos@correo.co');
-    await u.selectOptions(screen.getByLabelText('Tipo de cuenta'), 'PROFESIONAL');
-    await u.type(screen.getByLabelText('Descripción del problema'), 'No puedo iniciar sesión.');
-    await u.click(screen.getByRole('button', { name: /reportar problema/i }));
+    await u.type(screen.getByLabelText('Correo electrónico'), 'carlos@correo.co');
+    await u.type(screen.getByLabelText('Teléfono'), '3001234567');
+    await u.type(screen.getByLabelText('Empresa o institución'), 'Mi Empresa');
+    await u.type(screen.getByLabelText('Mensaje'), 'Necesito información de precios.');
+    await u.click(screen.getByRole('button', { name: /enviar solicitud/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/no pudimos registrar tu solicitud/i);
     expect(screen.queryByText('Solicitud registrada')).toBeNull();
     expect(screen.getByLabelText('Nombre')).toHaveValue('Carlos Ruiz');
   });
   it('muestra bajo cada campo los errores que devuelve el servidor', async () => {
-    ContactoPublicoService.soporte.mockRejectedValue({ response: { status: 400, data: { error: 'Revisa los campos marcados', errores: { email: 'Ingresa un correo electrónico válido' } } } });
-    montar('/contacto?tipo=soporte');
+    ContactoPublicoService.comercial.mockRejectedValue({ response: { status: 400, data: { error: 'Revisa los campos marcados', errores: { email: 'Ingresa un correo electrónico válido' } } } });
+    montar('/contacto?motivo=INFORMACION');
     const u = userEvent.setup();
     await u.type(screen.getByLabelText('Nombre'), 'Carlos Ruiz');
-    await u.type(screen.getByLabelText('Correo'), 'a@b.co');
-    await u.selectOptions(screen.getByLabelText('Tipo de cuenta'), 'EMPRESARIAL');
-    await u.selectOptions(screen.getByLabelText('Categoría del problema'), 'ERROR');
-    await u.type(screen.getByLabelText('Descripción del problema'), 'La pantalla de cursos falla.');
-    await u.click(screen.getByRole('button', { name: /reportar problema/i }));
+    await u.type(screen.getByLabelText('Correo electrónico'), 'a@b.co');
+    await u.type(screen.getByLabelText('Teléfono'), '3001234567');
+    await u.type(screen.getByLabelText('Empresa o institución'), 'Mi Empresa');
+    await u.type(screen.getByLabelText('Mensaje'), 'Necesito información de precios.');
+    await u.click(screen.getByRole('button', { name: /enviar solicitud/i }));
     expect(await screen.findByText('Ingresa un correo electrónico válido')).toBeInTheDocument();
   });
-  it('mantiene separados los dos canales y cambia de uno a otro', async () => {
-    montar();
-    expect(screen.getByRole('form', { name: /contacto comercial/i })).toBeInTheDocument();
+  it('ya no hay formulario de soporte aquí: los enlaces antiguos explican que se movió al panel', () => {
+    montar('/contacto?tipo=soporte&categoria=ACCESO');
     expect(screen.queryByRole('form', { name: /soporte técnico/i })).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: /reportar un problema/i }));
-    expect(screen.getByRole('form', { name: /soporte técnico/i })).toBeInTheDocument();
-    expect(screen.queryByLabelText(/cantidad de cuentas/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /reportar problema/i })).toBeNull();
+    expect(screen.getByRole('form', { name: /contacto comercial/i })).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent(/ahora se envían desde tu panel/i);
+    expect(screen.getByRole('link', { name: /inicia sesión y repórtalo/i })).toHaveAttribute('href', '/reportar-problema');
   });
 });
 

@@ -37,7 +37,7 @@ const EMP_VACIO = {
 
 const TIPO_LABELS = {
   empresa: "Empresa",
-  "grupo SENA": "Aprendiz SENA",
+  institucion: "Institución",
   persona: "Independiente",
 };
 
@@ -347,14 +347,12 @@ export default function FormPublico() {
     const esPersona = tipoEntidad === "persona";
     const labelNit = esPersona
       ? "El número de documento"
-      : tipoEntidad === "grupo SENA"
-        ? "El número de ficha"
-        : "El NIT";
+      : "El NIT";
     // Para "persona" el nombre, documento, correo y teléfono se
     // toman del aspirante en el siguiente paso; no se solicitan aquí.
     if (!esPersona) {
       if (!empresa.nombre?.trim()) {
-        fallar("El nombre de la empresa/entidad es obligatorio", "fp-emp-nombre");
+        fallar(tipoEntidad === "institucion" ? "El nombre de la institución es obligatorio" : "El nombre de la empresa es obligatorio", "fp-emp-nombre");
         return;
       }
       if (!empresa.nombre_contacto?.trim()) {

@@ -15,7 +15,7 @@ export const LEMA_APP   = 'Gestión Integral de Cursos';
 /**
  * Versión de LANZAMIENTO (cuatro números), tomada del campo `mayzerVersion` de frontend/package.json
  * (única fuente; no se escribe a mano en la interfaz). El campo estándar `version` de package.json
- * lleva solo tres números porque npm lo exige (2.0.0). Los números 11, 13, 14, 1.1.1… del historial
+ * lleva solo tres números porque npm lo exige (2.1.0). Los números 11, 13, 14, 1.1.1… del historial
  * son versiones INTERNAS de desarrollo y no se muestran al público.
  */
 export const VERSION_APP = pkg.mayzerVersion;

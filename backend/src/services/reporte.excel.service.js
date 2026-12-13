@@ -1,5 +1,6 @@
 const XLSX = require('xlsx-js-style');
 const { etiquetaPeriodo, NOMBRES_MES: MESES } = require('../utils/formato.utils');
+const { etiquetaTipoEntidad } = require('../utils/tipoEntidad.utils');
 
 const M = {
   NARANJA:      'FF6719',
@@ -142,7 +143,7 @@ function obtenerConfigExcel(tipo, filas) {
         encabezados: ['Empresa', 'NIT', 'Tipo Entidad', 'Email', 'Teléfono', 'Contacto', 'Cargo Contacto',
                       'Dirección', 'Ciudad', 'Departamento', 'Activo', 'Fecha Registro',
                       'Solicitudes', 'Aspirantes'],
-        datos: filas.map(r => [r.nombre, r.nit, r.tipo_entidad, r.email, r.telefono || '—',
+        datos: filas.map(r => [r.nombre, r.nit, etiquetaTipoEntidad(r.tipo_entidad), r.email, r.telefono || '—',
                                r.nombre_contacto || '—', r.cargo_contacto || '—',
                                r.direccion || '—', r.ciudad || '—', r.departamento || '—',
                                r.activo ? 'Sí' : 'No', r.fecha_registro,
@@ -226,7 +227,7 @@ async function construirExcelMensual(aspirantes, estadosRes, cursosRes, empresas
       S(a.solicitud_observaciones || '—'),
       S(a.solicitud_fecha || '—'),
       // Empresa
-      S(a.empresa), S(a.nit), S(a.tipo_entidad), S(a.email_empresa || '—'),
+      S(a.empresa), S(a.nit), S(etiquetaTipoEntidad(a.tipo_entidad)), S(a.email_empresa || '—'),
       S(a.empresa_telefono || '—'), S(a.empresa_direccion || '—'),
       S(a.empresa_ciudad || '—'), S(a.empresa_departamento || '—'),
       S(a.empresa_nombre_contacto || '—'), S(a.empresa_cargo_contacto || '—'),

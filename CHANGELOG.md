@@ -6,6 +6,47 @@ El historial interno detallado de las fases de desarrollo (Beta 0.0.0 a 14) se c
 
 ---
 
+## 2.1.0.0 — Planes y paquetes editables, Instituciones y reportes desde el panel — 2026-12-12
+**Versión anterior:** 2.0.0.1 · **Nueva versión:** 2.1.0.0 (`2.1.0` en `package.json`). MENOR: funciones nuevas y migración de BD compatible; la API de 2.0.x sigue funcionando (el formulario de soporte público se retira por diseño, ver abajo).
+
+### Nuevas funcionalidades
+1. **Paquetes personalizados.** El Supervisor crea paquetes B2B con cualquier cantidad de cuentas (1 a 1000: 6, 7, 8, 9, 11… 16, etc.), además de los predeterminados. Se asignan a compañías como cualquier plan y el cupo de cuentas contratadas respeta el número elegido. Al crear un paquete se sugiere un precio según el descuento por volumen de los planes base (editable).
+2. **Administración de planes.** Nueva pantalla «Planes y paquetes» (Supervisor): editar nombre, precio de referencia, descripción, características, límites de instructores y cursos, «destacado» y visibilidad; ocultar y eliminar paquetes sin uso. Los cambios se ven **al instante** en la página principal, en `/planes`, en el menú desplegable de plan del formulario de contacto, en «Compañías» y en los perfiles (el catálogo se lee de la BD, sin caché). Los límites numéricos (p. ej. Profesional: 2 instructores y 3 cursos) se aplican en el servidor y los textos públicos se derivan de ellos, de modo que nunca se contradicen. Reglas: `PROFESIONAL` e `INSTITUCIONAL` no se ocultan ni eliminan; los predeterminados no se eliminan; un plan contratado no cambia de cantidad de cuentas ni se elimina; cambiar un precio no altera lo ya contratado.
+3. **Tipo de solicitante «Institución».** El formulario público ofrece Empresa, Institución e Independiente; «Grupo SENA» desaparece de etiquetas y nombres (y un formulario en caché que aún lo envíe se acepta como Institución). Columna **Tipo** en Aspirantes y en el directorio de Empresas (Solicitudes ya la tenía), filtros y reportes con la etiqueta legible. Nuevo módulo **«Instituciones»** para administradores, equivalente al de Empresas (directorio con filtros, detalle, solicitudes y aspirantes por institución); «Empresas» pasa a listar empresas e independientes.
+4. **Reporte de problemas desde el panel.** Se **mueve** el formulario de la ventana pública de compra (`/contacto`) al panel de **administradores e instructores** («Reportar problema»). La persona solo elige el tipo y escribe una nota; el servidor completa nombre, correo, rol, tipo de cuenta, cuenta institucional, compañía, plan, versión y navegador desde su sesión y perfil (lo que el cliente envíe de más se ignora). Incluye «Mis reportes» con su estado y una bandeja del Supervisor («Contactos» → «Reportes de problemas») con los datos del reportante. Límite de 10 reportes por usuario y hora (`REPORTES_LIMITE_HORA`).
+
+### Cambios en frontend
+- Nuevas páginas: `GestionPlanes`, `ReportarProblema`, `Instituciones`; `DirectorioEntidades` compartido por Empresas e Instituciones. `Planes` público dinámico (cualquier número de planes, características por plan, destacado). `Contacto` queda solo comercial, con «Plan de interés» (completa tipo de cliente y cuentas); los enlaces antiguos `?tipo=soporte` muestran un aviso. `Contactos` (Supervisor) con pestañas Comerciales / Reportes de problemas (y «Soporte público (anterior)» solo si existen datos). Footer sin el canal público de soporte («Reportar un problema» apunta al panel). `Companias` elige plan del catálogo. Navegación: «Planes y paquetes» (Supervisor), «Instituciones» y «Reportar problema» (Administrador), «Reportar problema» (Instructor).
+
+### Cambios en backend
+- Nuevos endpoints: `GET/POST/PATCH/DELETE /api/planes…` (SUPERVISOR); `POST /api/reportes-problema`, `GET /api/reportes-problema/mios` (ADMIN, INSTRUCTOR); `GET /api/reportes-problema`, `PATCH …/:id/estado` (SUPERVISOR); `GET /api/empresas?tipo_entidad=` (lista separada por comas). `GET /api/public/planes` lee la BD y responde `Cache-Control: no-cache`. **Retirado:** `POST /api/public/contacto/soporte` (responde 404). `POST /api/public/contacto/comercial` acepta `plan`.
+- `config/planes.js` pasa a ser solo la semilla de los predeterminados; límites, cupos, perfil y supervisión leen la tabla `plan`.
+- El tipo `grupo SENA` se normaliza a `institucion` en el formulario público y en los filtros.
+
+### Cambios en base de datos (migración `migrar_2_1_0.js`, ver `database/README.md`)
+- Tabla nueva `plan` (con los 5 predeterminados) y `reporte_problema`; `compania.plan` de ENUM a VARCHAR(40) con FK a `plan.codigo`; `contacto_solicitud.plan_interes`; `empresa.tipo_entidad`: `grupo SENA` → `institucion` (las filas se convierten).
+- `npm run db:migrar` ahora ejecuta todas las migraciones pendientes en orden (nuevo `migrar.js`); `--verificar` informa sin cambiar nada.
+
+### Compatibilidad y migración
+- Bases 1.0.0.0 o 2.0.x: respaldo + `npm run db:migrar` (aditiva e idempotente). Verificado: base 1.0.0.0 con datos → 2.1.0 queda idéntica a una instalación nueva y sin pérdida de filas. Reversa: restaurar el respaldo.
+- Los datos y rutas existentes siguen funcionando. **Cambios de comportamiento a tener en cuenta:** las solicitudes «Grupo SENA» pasan a «Institución»; «Empresas» ya no incluye instituciones; el soporte público desaparece (quien no pueda iniciar sesión usa el centro de ayuda).
+
+### Pruebas
+- Backend: 54 unitarias, 16 de BD, integración multisede (292), compañías (127), **planes/instituciones/reportes (129, nueva)**, perfil (77), correo (63) y seguridad (124). Frontend: 167 pruebas (28 nuevas). Una prueba detectó que los campos del formulario de planes perdían el foco al escribir; corregido.
+
+### Pendiente / limitaciones
+- Sin envío de correo al recibir contactos o reportes (se guardan y el Supervisor los atiende en su bandeja). Quien no puede iniciar sesión no puede reportar desde el panel. Pruebas ejecutadas sobre MariaDB 10.11 (MySQL 8.4 es la versión objetivo).
+
+---
+
+## 2.0.0.1 — Corrección del build de respaldos — 2026-12-12
+**Versión anterior:** 2.0.0.0 · **Nueva versión:** 2.0.0.1 (`2.0.0` en `package.json`). Revisión: sin cambios de código, de base de datos ni de migración.
+- **Corregido (despliegue):** `backup/Dockerfile` ejecutaba `microdnf install -y tar gzip openssl findutils coreutils`; en `mysql:8.4` (Oracle Linux 9) ya existe `coreutils-single` y el solver aborta con «coreutils conflicts with coreutils-single», lo que hacía fallar `docker compose up --build` completo. Ahora se instalan solo `tar gzip openssl findutils gawk grep` (sin `coreutils` y sin dependencias opcionales; si ya están instalados, microdnf no hace nada) y el build comprueba que existan todas las herramientas de `backup.sh`; si faltara alguna falla en el build, no en el primer respaldo.
+- El fallo ya existía en 1.0.0.0 (el servicio `backup` se construía igual); se hizo visible al redesplegar desde cero.
+- Migración: la misma de 2.0.0.0 (`npm run db:migrar`); no hay pasos nuevos.
+
+---
+
 ## 2.0.0.0 — Relanzamiento comercial SaaS (B2C + B2B) — 2026-12-11
 **Versión anterior:** 1.0.0.0 (27-nov-2026) · **Nueva versión:** 2.0.0.0 (`2.0.0` en `package.json`)
 **Por qué MAYOR:** cambia el modelo de datos (toda sede pertenece ahora a una compañía), añade un rol y exige una migración de base de datos para las instalaciones existentes. La API existente sigue funcionando.

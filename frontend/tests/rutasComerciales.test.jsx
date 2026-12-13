@@ -61,3 +61,30 @@ describe('Permisos de las pantallas nuevas', () => {
     }
   });
 });
+
+describe('Rutas 2.1', () => {
+  it.each([[1, 'ADMIN'], [2, 'INSTRUCTOR']])('%s (%s) abre «Reportar un problema»', async (rol) => {
+    sesion(rol); irA('/reportar-problema'); render(<App />);
+    expect(await screen.findByRole('heading', { name: /reportar un problema/i, level: 2 })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/reportar-problema');
+  });
+  it.each([[3, 'SUPERVISOR'], [4, 'GERENTE']])('%s (%s) no abre «Reportar un problema»: vuelve a /inicio', async (rol) => {
+    sesion(rol); irA('/reportar-problema'); render(<App />);
+    await waitFor(() => expect(window.location.pathname).toBe('/inicio'));
+  });
+  it.each([[1], [2], [4]])('el rol %s no accede a «Planes y paquetes»', async (rol) => {
+    sesion(rol); irA('/gestion-planes'); render(<App />);
+    await waitFor(() => expect(window.location.pathname).toBe('/inicio'));
+  });
+  it.each([[2], [3], [4]])('el rol %s no accede a «Instituciones»', async (rol) => {
+    sesion(rol); irA('/instituciones'); render(<App />);
+    await waitFor(() => expect(window.location.pathname).toBe('/inicio'));
+  });
+  it('sin sesión, las rutas nuevas del panel redirigen a /login', async () => {
+    for (const ruta of ['/reportar-problema', '/gestion-planes', '/instituciones']) {
+      irA(ruta); const a = render(<App />);
+      await waitFor(() => expect(window.location.pathname).toBe('/login'));
+      a.unmount();
+    }
+  });
+});

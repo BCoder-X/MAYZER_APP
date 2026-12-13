@@ -1,10 +1,10 @@
 import api from './api';
 
-// Formularios públicos (sin sesión): se guardan en el servidor y los atiende el Supervisor.
+// Formulario público de contacto COMERCIAL (sin sesión): se guarda en el servidor y lo atiende el Supervisor.
+// (El reporte de problemas ya no es público: ver reporteProblema.service.js.)
 export const ContactoPublicoService = {
   planes:     ()      => api.get('/public/planes'),
   comercial:  (datos) => api.post('/public/contacto/comercial', datos),
-  soporte:    (datos) => api.post('/public/contacto/soporte', datos),
 };
 
 // Bandeja del Supervisor.

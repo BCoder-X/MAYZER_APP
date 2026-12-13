@@ -1,5 +1,8 @@
 
-const TIPOS_ENTIDAD_VALIDOS = ['empresa', 'grupo SENA', 'persona'];
+// Tipos de solicitante: Empresa, Institución (antes «grupo SENA») e Independiente («persona»). Los tres se
+// ofrecen en el formulario público. Los datos anteriores a 2.1 con «grupo SENA» los convierte la migración 2.1.0.
+const TIPOS_ENTIDAD_VALIDOS  = ['empresa', 'institucion', 'persona'];
+const TIPOS_ENTIDAD_PUBLICOS = ['empresa', 'institucion', 'persona'];
 const MAX_ASPIRANTES        = 50;
 
 const RE_SOLO_LETRAS  = /^[a-zA-ZÁÉÍÓÚÑÜáéíóúñü\s]+$/;
@@ -20,14 +23,13 @@ function validarFechaNacimiento(valor) {
 }
 
 function validarEmpresa(empresa, tipo_entidad, aspirantes) {
-  if (!TIPOS_ENTIDAD_VALIDOS.includes(tipo_entidad)) return 'Tipo de registro inválido';
+  if (!TIPOS_ENTIDAD_PUBLICOS.includes(tipo_entidad)) return 'Tipo de registro inválido';
   if (tipo_entidad === 'persona' && aspirantes?.length !== 1) return 'Registro persona: solo 1 aspirante';
   if (!empresa?.nombre?.trim())              return 'El nombre es obligatorio';
   if (!empresa?.nombre_contacto?.trim())     return 'El nombre del solicitante es obligatorio';
   if (!RE_SOLO_LETRAS.test(empresa.nombre_contacto.trim())) return 'El nombre del solicitante solo debe contener letras';
   if (!empresa?.nit?.trim()) {
     if (tipo_entidad === 'persona')   return 'El número de documento es obligatorio';
-    if (tipo_entidad === 'grupo SENA') return 'El número de ficha es obligatorio';
     return 'El NIT es obligatorio';
   }
   if (!empresa?.email?.includes('@'))        return 'El correo es inválido';
@@ -135,6 +137,7 @@ module.exports = {
   errorPasswordNueva, RE_USUARIO_CUENTA, RE_EMAIL_CUENTA,
   validarFormaSolicitud,
   TIPOS_ENTIDAD_VALIDOS,
+  TIPOS_ENTIDAD_PUBLICOS,
   MAX_ASPIRANTES,
   validarEmpresa,
   validarAspirante,

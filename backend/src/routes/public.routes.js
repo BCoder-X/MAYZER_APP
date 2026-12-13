@@ -3,7 +3,7 @@ const rateLimit = require('express-rate-limit');
 const { upload } = require('../utils/upload.utils');
 const ctrl = require('../controllers/public.controller');
 const contacto = require('../controllers/contacto.controller');
-const { planesPublicos } = require('../config/planes');
+const planCtrl = require('../controllers/plan.controller');
 
 const router = express.Router();
 
@@ -15,7 +15,7 @@ const formLimiter = rateLimit({
   message: { error: 'Demasiadas solicitudes desde esta IP. Intenta en 1 hora.' },
 });
 
-// Contacto comercial y soporte: límite más estricto que la solicitud de cursos (anti-spam).
+// Contacto comercial: límite más estricto que la solicitud de cursos (anti-spam).
 const contactoLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: Number(process.env.CONTACTO_LIMITE_HORA) || 8,
@@ -24,10 +24,9 @@ const contactoLimiter = rateLimit({
   message: { error: 'Demasiadas solicitudes desde esta IP. Intenta en 1 hora.' },
 });
 
-// Planes y precios de referencia (fuente única: config/planes.js). Sin cobro automático.
-router.get('/planes', (req, res) => res.json({ moneda: 'COP', periodicidad: 'mensual', planes: planesPublicos() }));
+// Planes y precios de referencia (catálogo editable en la tabla `plan`). Sin cobro automático.
+router.get('/planes', planCtrl.publicos);
 router.post('/contacto/comercial', contactoLimiter, contacto.crearComercial);
-router.post('/contacto/soporte',   contactoLimiter, contacto.crearSoporte);
 
 router.get('/cursos',    ctrl.listarCursos);
 router.get('/ciudades',  ctrl.listarCiudades);

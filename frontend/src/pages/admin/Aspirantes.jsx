@@ -1,3 +1,4 @@
+import TipoEntidadBadge from '../../components/common/TipoEntidadBadge.jsx';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { AspiranteService, CursoService } from '../../services';
 import { useToast } from '../../hooks/useToast.jsx';
@@ -389,6 +390,7 @@ export default function Aspirantes() {
                   <th>Nombre</th>
                   <th>Documento</th>
                   <th>Empresa</th>
+                  <th>Tipo</th>
                   <th>Curso solicitado</th>
                   <th>Estado</th>
                   <th>PDF</th>
@@ -443,6 +445,7 @@ export default function Aspirantes() {
                         {a.tipo_documento}: {a.numero_documento || <span className={s.docFaltante}>—</span>}
                       </td>
                       <td className={s.celdaSm}>{a.empresa}</td>
+                      <td><TipoEntidadBadge tipo={a.tipo_entidad} /></td>
                       <td className={s.celdaSm}>{a.curso_requerido}</td>
                       <td><AspEstadoBadge estado={a.estado_proceso} /></td>
                       <td onClick={e => e.stopPropagation()}>

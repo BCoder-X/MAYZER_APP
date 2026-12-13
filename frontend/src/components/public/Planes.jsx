@@ -1,9 +1,10 @@
 /**
  * components/public/Planes.jsx
- * Responsabilidad : Sección «Planes y precios». Los planes, precios y límites se leen del backend
- *                   (GET /api/public/planes, fuente única) para que la web no se desfase de lo que el
- *                   sistema aplica. Son valores de REFERENCIA comercial: no hay compra ni cobro en línea;
- *                   «Contratar» y «Solicitar información» llevan al formulario de contacto comercial.
+ * Responsabilidad : Sección «Planes y precios». Los planes (nombres, precios, características, paquetes con
+ *                   cualquier número de cuentas) se leen de la base de datos por GET /api/public/planes, de modo
+ *                   que lo que edite el Supervisor se ve aquí al instante, sin redesplegar. Son valores de
+ *                   REFERENCIA comercial: no hay compra ni cobro en línea; «Contratar» y «Solicitar información»
+ *                   llevan al formulario de contacto comercial con el plan elegido.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -14,29 +15,12 @@ import { formatearPesos } from '../../utils/planes.js';
 import styles from './Publico.module.css';
 
 const enlaceContacto = (plan, motivo) =>
-  `/contacto?tipo=comercial&motivo=${motivo}&plan=${plan.codigo}#formulario`;
-
-const INCLUYE_B2C = [
-  'Una cuenta individual',
-  'Hasta 2 instructores',
-  'Hasta 3 cursos activos',
-  'Gestión de cursos, estudiantes y aspirantes',
-  'Funcionalidades del perfil profesional',
-];
-const INCLUYE_B2B = [
-  'Instructores y cursos sin tope numérico (uso razonable)',
-  'Gestión institucional completa por cuenta',
-  'Roles y permisos por usuario',
-  'Gestión de estudiantes y aspirantes',
-  'Reportes y estadísticas',
-  'Cuentas independientes, administradas por separado',
-  'Supervisión empresarial centralizada con perfil de gerente',
-];
+  `/contacto?tipo=comercial&motivo=${motivo}&plan=${encodeURIComponent(plan.codigo)}#formulario`;
 
 function Lista({ items, dos = false }) {
   return (
     <ul className={`${styles.lista} ${dos ? styles.listaDos : ''}`}>
-      {items.map(t => <li key={t}><Icon name="check" size={15} /><span>{t}</span></li>)}
+      {items.map((t, i) => <li key={`${i}-${t}`}><Icon name="check" size={15} /><span>{t}</span></li>)}
     </ul>
   );
 }
@@ -79,11 +63,11 @@ export default function Planes({ titulo = 'Planes y precios', nivel = 'h2' }) {
           <>
             {b2c && (
               <div id="b2c" className={styles.bloquePlan}>
-                <div className={styles.bloqueTitulo}><h3>Profesional independiente</h3><span>Modalidad B2C</span></div>
+                <div className={styles.bloqueTitulo}><h3>{b2c.nombre === 'Profesional' ? 'Profesional independiente' : b2c.nombre}</h3><span>Modalidad B2C</span></div>
                 <div className={styles.planB2c}>
                   <div>
                     <div className={styles.precio}><strong>{formatearPesos(b2c.precioMensual)}</strong><span>COP / mes · valor de referencia</span></div>
-                    <Lista items={INCLUYE_B2C} dos />
+                    <Lista items={b2c.caracteristicas} dos />
                   </div>
                   <div className={styles.acciones}>
                     <Link to={enlaceContacto(b2c, 'CONTRATACION')} className={`${styles.btn} ${styles.btnPrimario}`}>Contratar</Link>
@@ -93,35 +77,41 @@ export default function Planes({ titulo = 'Planes y precios', nivel = 'h2' }) {
               </div>
             )}
 
-            <div id="b2b" className={styles.bloquePlan}>
-              <div className={styles.bloqueTitulo}><h3>Empresas e instituciones</h3><span>Modalidad B2B · más cuentas, menor precio por cuenta</span></div>
-              <div className={styles.tablaB2b} role="table" aria-label="Planes empresariales">
-                <div className={`${styles.filaPlan} ${styles.filaEncabezado}`} role="row">
-                  <span role="columnheader">Plan</span><span role="columnheader">Cuentas</span>
-                  <span role="columnheader">Precio mensual</span><span role="columnheader">Por cuenta</span><span role="columnheader">Contratación</span>
-                </div>
-                {b2b.map(p => (
-                  <div key={p.codigo} className={`${styles.filaPlan} ${p.codigo === 'EMPRESARIAL' ? styles.destacado : ''}`} role="row" data-plan={p.codigo}>
-                    <div role="cell" className={styles.planNombre}>{p.nombre}<small>{p.cuentas === 1 ? 'Una cuenta institucional' : `${p.cuentas} cuentas institucionales`}</small></div>
-                    <div role="cell"><span className={styles.etiquetaMovil}>Cuentas</span><span className={styles.cifra}>{p.cuentas}</span></div>
-                    <div role="cell"><span className={styles.etiquetaMovil}>Precio mensual</span><span className={styles.cifra}>{formatearPesos(p.precioMensual)}</span></div>
-                    <div role="cell"><span className={styles.etiquetaMovil}>Por cuenta</span><span className={styles.cifra}>{formatearPesos(p.precioPorCuenta)}</span></div>
-                    <div role="cell" className={styles.acciones} style={{ minWidth: 0, flexDirection: 'row', flexWrap: 'wrap' }}>
-                      <Link to={enlaceContacto(p, 'CONTRATACION')} className={`${styles.btn} ${styles.btnPrimario} ${styles.btnPequeno}`}>Contratar</Link>
-                      <Link to={enlaceContacto(p, 'INFORMACION')} className={`${styles.btn} ${styles.btnContorno} ${styles.btnPequeno}`}>Solicitar información</Link>
-                    </div>
+            {b2b.length > 0 && (
+              <div id="b2b" className={styles.bloquePlan}>
+                <div className={styles.bloqueTitulo}><h3>Empresas e instituciones</h3><span>Modalidad B2B · más cuentas, menor precio por cuenta</span></div>
+                <div className={styles.tablaB2b} role="table" aria-label="Planes empresariales">
+                  <div className={`${styles.filaPlan} ${styles.filaEncabezado}`} role="row">
+                    <span role="columnheader">Plan</span><span role="columnheader">Cuentas</span>
+                    <span role="columnheader">Precio mensual</span><span role="columnheader">Por cuenta</span><span role="columnheader">Contratación</span>
                   </div>
-                ))}
+                  {b2b.map(p => (
+                    <div key={p.codigo} className={styles.grupoPlan}>
+                      <div className={`${styles.filaPlan} ${p.destacado ? styles.destacado : ''}`} role="row" data-plan={p.codigo}>
+                        <div role="cell" className={styles.planNombre}>{p.nombre}<small>{p.descripcion || (p.cuentas === 1 ? 'Una cuenta institucional' : `${p.cuentas} cuentas institucionales`)}</small></div>
+                        <div role="cell"><span className={styles.etiquetaMovil}>Cuentas</span><span className={styles.cifra}>{p.cuentas}</span></div>
+                        <div role="cell"><span className={styles.etiquetaMovil}>Precio mensual</span><span className={styles.cifra}>{formatearPesos(p.precioMensual)}</span></div>
+                        <div role="cell"><span className={styles.etiquetaMovil}>Por cuenta</span><span className={styles.cifra}>{formatearPesos(p.precioPorCuenta)}</span></div>
+                        <div role="cell" className={styles.acciones} style={{ minWidth: 0, flexDirection: 'row', flexWrap: 'wrap' }}>
+                          <Link to={enlaceContacto(p, 'CONTRATACION')} className={`${styles.btn} ${styles.btnPrimario} ${styles.btnPequeno}`}>Contratar</Link>
+                          <Link to={enlaceContacto(p, 'INFORMACION')} className={`${styles.btn} ${styles.btnContorno} ${styles.btnPequeno}`}>Solicitar información</Link>
+                        </div>
+                      </div>
+                      {p.caracteristicas.length > 0 && (
+                        <details className={styles.detallesPlan}>
+                          <summary>Qué incluye {p.nombre}</summary>
+                          <Lista items={p.caracteristicas} dos />
+                        </details>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <div className={styles.ventasBarra}>
+                  <p>¿Necesitas otra cantidad de cuentas o un esquema a la medida? Hablemos de una cotización empresarial.</p>
+                  <Link to="/contacto?tipo=comercial&motivo=COTIZACION#formulario" className={styles.btn}>Contactar con ventas</Link>
+                </div>
               </div>
-              <div className={styles.incluyeB2b}>
-                <h4>Todos los planes empresariales incluyen</h4>
-                <Lista items={INCLUYE_B2B} dos />
-              </div>
-              <div className={styles.ventasBarra}>
-                <p>¿Necesitas más de 20 cuentas o un esquema a la medida? Hablemos de una cotización empresarial.</p>
-                <Link to="/contacto?tipo=comercial&motivo=COTIZACION#formulario" className={styles.btn}>Contactar con ventas</Link>
-              </div>
-            </div>
+            )}
           </>
         )}
 

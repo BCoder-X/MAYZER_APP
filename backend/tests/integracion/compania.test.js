@@ -240,7 +240,7 @@ const insBody = (n) => ({ nombre_completo: `Instructor Prueba ${String.fromCharC
   t('63. límites del plan Profesional (2 instructores, 3 cursos) y B2B sin tope numérico', pl.PROFESIONAL.maxInstructores === 2 && pl.PROFESIONAL.maxCursos === 3 && pl.CORPORATIVO.maxInstructores === null);
 
   // ───────────────── CONTACTO ─────────────────
-  sec('CONTACTO comercial y soporte');
+  sec('CONTACTO comercial');
   const com = { nombre: 'Laura Gómez', organizacion: 'Instituto Demo', email: 'laura.gomez@instituto-demo.co', telefono: '3001234567', tipo_cliente: 'EMPRESARIAL', cuentas: 5, motivo: 'COTIZACION', mensaje: 'Necesitamos cotizar cinco cuentas para nuestras sedes.' };
   r = await api(null, 'POST', '/api/public/contacto/comercial', com);
   t('64. el formulario comercial registra la solicitud (201)', r.s === 201 && r.j?.id, r.s);
@@ -256,25 +256,15 @@ const insBody = (n) => ({ nombre_completo: `Instructor Prueba ${String.fromCharC
   t('67. un Profesional no puede pedir más de 1 cuenta', r.s === 400 && !!r.j?.errores?.cuentas, r.s);
   r = await api(null, 'POST', '/api/public/contacto/comercial', { ...com, tipo_cliente: 'PROFESIONAL', cuentas: undefined, organizacion: '' });
   t('67. un Profesional puede omitir empresa y cuentas', r.s === 201, r.s);
-  const sop = { nombre: 'Carlos Ruiz', email: 'carlos@correo.co', tipo_cliente: 'PROFESIONAL', categoria: 'ACCESO', mensaje: 'No puedo iniciar sesión desde ayer.', informacion_adicional: 'Usuario: cruiz, navegador Firefox' };
-  r = await api(null, 'POST', '/api/public/contacto/soporte', sop);
-  t('68. el formulario de soporte registra la solicitud (201)', r.s === 201, r.s);
-  t('68. queda como SOPORTE (no se mezcla con lo comercial)', (await q('SELECT tipo FROM contacto_solicitud WHERE id=?', [r.j?.id]))[0]?.tipo === 'SOPORTE');
-  for (const [cambio, campo] of [[{ categoria: 'COMPRA' }, 'categoria'], [{ mensaje: '' }, 'mensaje'], [{ email: 'x@' }, 'email'], [{ informacion_adicional: 'x'.repeat(1001) }, 'informacion_adicional']]) {
-    r = await api(null, 'POST', '/api/public/contacto/soporte', { ...sop, ...cambio });
-    t(`69. soporte inválido (${campo}) => 400`, r.s === 400 && !!r.j?.errores?.[campo], r.s);
-  }
-  r = await api(null, 'POST', '/api/public/contacto/soporte', { ...sop, categoria: 'COTIZACION' });
-  t('69. un motivo comercial no sirve como categoría de soporte', r.s === 400, r.s);
   r = await api(sup.token, 'GET', '/api/contactos?tipo=COMERCIAL');
   t('70. el supervisor ve la bandeja comercial con el correo descifrado', r.s === 200 && arr(r.j).length >= 2 && arr(r.j).every(x => x.tipo === 'COMERCIAL') && arr(r.j).some(x => x.email === 'laura.gomez@instituto-demo.co'), r.s);
-  r = await api(sup.token, 'GET', '/api/contactos?tipo=SOPORTE');
-  t('70. y la de soporte por separado', r.s === 200 && arr(r.j).length >= 1 && arr(r.j).every(x => x.tipo === 'SOPORTE'), r.s);
-  const idSop = arr(r.j)[0].id;
-  r = await api(sup.token, 'PATCH', `/api/contactos/${idSop}/estado`, { estado: 'EN_GESTION' });
-  t('71. cambia el estado de una solicitud', r.s === 200 && (await q('SELECT estado, atendido_por FROM contacto_solicitud WHERE id=?', [idSop]))[0].estado === 'EN_GESTION', r.s);
-  r = await api(sup.token, 'PATCH', `/api/contactos/${idSop}/estado`, { estado: 'BORRADA' });
+  const idCom = arr(r.j)[0].id;
+  r = await api(sup.token, 'PATCH', `/api/contactos/${idCom}/estado`, { estado: 'EN_GESTION' });
+  t('71. cambia el estado de una solicitud', r.s === 200 && (await q('SELECT estado, atendido_por FROM contacto_solicitud WHERE id=?', [idCom]))[0].estado === 'EN_GESTION', r.s);
+  r = await api(sup.token, 'PATCH', `/api/contactos/${idCom}/estado`, { estado: 'BORRADA' });
   t('71. estado inválido => 400', r.s === 400, r.s);
+  r = await api(null, 'POST', '/api/public/contacto/soporte', { nombre: 'Carlos Ruiz', email: 'c@x.co', tipo_cliente: 'PROFESIONAL', categoria: 'ACCESO', mensaje: 'No puedo iniciar sesión.' });
+  t('71. el soporte público ya no existe (se movió al panel)', r.s === 404, r.s);
   for (const [tk, n] of [[aC.token, 'administrador'], [g.token, 'gerente'], [null, 'anónimo']]) {
     r = await api(tk, 'GET', '/api/contactos'); t(`72. la bandeja de contacto no es accesible al ${n}`, r.s === 401 || r.s === 403, r.s);
   }
@@ -282,7 +272,7 @@ const insBody = (n) => ({ nombre_completo: `Instructor Prueba ${String.fromCharC
   const ip = { 'X-Forwarded-For': '203.0.113.77' };
   let ultimo = 0; let primero429 = 0;
   for (let i = 1; i <= 27; i++) {
-    const x = await api(null, 'POST', '/api/public/contacto/soporte', { ...sop, categoria: 'NOVALIDA' }, ip);
+    const x = await api(null, 'POST', '/api/public/contacto/comercial', { ...com, motivo: 'NOVALIDO' }, ip);
     ultimo = x.s; if (x.s === 429 && !primero429) primero429 = i;
   }
   t('73. el limitador de contacto frena el abuso por IP (429 tras el tope)', ultimo === 429 && primero429 === 26, `429 desde la petición ${primero429}`);

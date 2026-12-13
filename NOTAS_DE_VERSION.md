@@ -1,5 +1,18 @@
 # MAYZER — Notas de versión
 
+## Versión 2.1.0.0 — Planes y paquetes editables, instituciones y reportes desde el panel
+**Fecha:** 12 de diciembre de 2026 · Detalle completo en `CHANGELOG.md`.
+- **Paquetes personalizados:** el Supervisor crea paquetes con la cantidad de cuentas que elija (6, 7, 8… o cualquier otra) además de los planes predeterminados.
+- **Administración de planes:** el Supervisor edita precios, nombres y características desde el panel; la página principal, `/planes` y los menús desplegables los muestran de inmediato.
+- **Tipo «Institución»:** reemplaza a «Grupo SENA» en el formulario público (Empresa, Institución e Independiente), con columna de tipo en Aspirantes y Empresas y un módulo nuevo «Instituciones» para administradores.
+- **Reportar un problema** ya no está en la ventana de compra: lo hacen administradores e instructores desde su panel; solo eligen el tipo y escriben una nota, el sistema completa sus datos desde el perfil.
+- **Migración obligatoria** (respaldo + `npm run db:migrar`); las solicitudes «Grupo SENA» se convierten en «Institución» sin perder datos.
+
+## Versión 2.0.0.1 — Corrección del despliegue (revisión)
+**Fecha:** 12 de diciembre de 2026. Sin cambios de código ni de base de datos respecto de 2.0.0.0.
+- Corrige el **build del servicio de respaldos** en Dokploy: `microdnf install … coreutils` fallaba por conflicto con `coreutils-single` (ya incluido en `mysql:8.4`) y abortaba todo el despliegue. El Dockerfile ya no instala `coreutils` y verifica en el build que existan todas las herramientas que usa `backup.sh`.
+- Si ya intentaste desplegar 2.0.0.0, no hay nada que revertir: el error ocurrió antes de levantar los servicios; vuelve a desplegar.
+
 ## Versión 2.0.0.0 — Relanzamiento comercial SaaS (B2C + B2B)
 **Fecha:** 11 de diciembre de 2026 · Detalle completo en `CHANGELOG.md`.
 

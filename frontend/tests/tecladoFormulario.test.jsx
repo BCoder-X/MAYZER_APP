@@ -32,7 +32,7 @@ describe('Selector de perfil (radiogroup)', () => {
     montar();
     expect(screen.getByRole('radiogroup', { name: /tipo de perfil/i })).toBeInTheDocument();
     const radios = screen.getAllByRole('radio');
-    expect(radios).toHaveLength(3);
+    expect(radios).toHaveLength(3);   // empresa, institución e independiente
     expect(radios.filter(r => r.tabIndex === 0)).toHaveLength(1);
     expect(radios[0]).toHaveAttribute('aria-checked', 'true');
   });
@@ -40,8 +40,17 @@ describe('Selector de perfil (radiogroup)', () => {
     const { onChange } = montar();
     const [empresa] = screen.getAllByRole('radio');
     empresa.focus();
-    await userEvent.keyboard('{ArrowDown}');  expect(onChange).toHaveBeenLastCalledWith('grupo SENA');
+    await userEvent.keyboard('{ArrowDown}');  expect(onChange).toHaveBeenLastCalledWith('institucion');
     await userEvent.keyboard('{ArrowRight}'); expect(onChange).toHaveBeenLastCalledWith('persona');
+    await userEvent.keyboard('{ArrowRight}'); expect(onChange).toHaveBeenLastCalledWith('empresa');   // da la vuelta
+    await userEvent.keyboard('{ArrowUp}');    expect(onChange).toHaveBeenLastCalledWith('persona');
+  });
+  it('ofrece Empresa, Institución e Independiente; «Grupo SENA» ya no aparece', () => {
+    montar();
+    expect(screen.queryByText(/grupo sena/i)).toBeNull();
+    expect(screen.getByRole('radio', { name: /institución/i })).toBeInTheDocument();
+    expect(screen.getByText('Institución')).toBeInTheDocument();
+    expect(screen.getByText('Persona independiente')).toBeInTheDocument();
   });
   it('desde la primera opción, ← da la vuelta a la última; Inicio/Fin saltan a los extremos', async () => {
     const { onChange } = montar();

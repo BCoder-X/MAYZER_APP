@@ -6,6 +6,7 @@ export const NAV_ADMIN = [
   { group: 'GESTIÓN', items: [
     { to: '/solicitudes',  icon: 'clipboard', label: 'Solicitudes' },
     { to: '/empresas',     icon: 'building',  label: 'Empresas' },
+    { to: '/instituciones', icon: 'award',    label: 'Instituciones' },
     { to: '/aspirantes',   icon: 'user',      label: 'Aspirantes' },
     { to: '/grupos',       icon: 'users',     label: 'Grupos' },
   ]},
@@ -17,7 +18,8 @@ export const NAV_ADMIN = [
   { group: 'HERRAMIENTAS', items: [
     { to: '/reportes',     icon: 'chart',     label: 'Reportes' },
   ]},
-  { group: 'INFORMACIÓN', items: [
+  { group: 'AYUDA', items: [
+    { to: '/reportar-problema', icon: 'alert-circle', label: 'Reportar problema' },
     { to: '/acerca-de',    icon: 'info',      label: 'Acerca de' },
   ]},
 ];
@@ -27,6 +29,9 @@ export const NAV_INSTRUCTOR = [
     { to: '/inicio',     icon: 'home',     label: 'Inicio' },
     { to: '/calendario', icon: 'calendar', label: 'Calendario' },
     { to: '/grupos',     icon: 'users',    label: 'Mis grupos' },
+  ]},
+  { group: 'AYUDA', items: [
+    { to: '/reportar-problema', icon: 'alert-circle', label: 'Reportar problema' },
   ]},
 ];
 
@@ -40,6 +45,7 @@ export const NAV_SUPERVISOR = [
   { group: 'PANEL', items: [
     { to: '/inicio',          icon: 'home',   label: 'Inicio' },
     { to: '/companias',       icon: 'building', label: 'Compañías' },
+    { to: '/gestion-planes',  icon: 'award',  label: 'Planes y paquetes' },
     { to: '/administradores', icon: 'shield', label: 'Administradores' },
     { to: '/contactos',       icon: 'send',   label: 'Contactos' },
     { to: '/ubicaciones',     icon: 'globe',  label: 'Países y ciudades' },
@@ -56,10 +62,13 @@ export const PAGE_TITLES = {
   '/instructores':    { title: 'Instructores',     sub: 'Equipo de instructores' },
   '/calendario':      { title: 'Calendario',       sub: 'Programación de clases' },
   '/reportes':        { title: 'Reportes',         sub: 'Estadísticas y exportaciones' },
-  '/empresas':        { title: 'Empresas',         sub: 'Directorio de entidades registradas' },
+  '/empresas':        { title: 'Empresas',         sub: 'Directorio de empresas e independientes' },
+  '/instituciones':   { title: 'Instituciones',    sub: 'Directorio de instituciones registradas' },
   '/ubicaciones':     { title: 'Países y ciudades', sub: 'Listados de países y ciudades' },
   '/companias':       { title: 'Compañías',        sub: 'Clientes, planes y cuentas institucionales' },
-  '/contactos':       { title: 'Contactos',        sub: 'Solicitudes comerciales y de soporte' },
+  '/gestion-planes':  { title: 'Planes y paquetes', sub: 'Precios, características y paquetes personalizados' },
+  '/reportar-problema': { title: 'Reportar un problema', sub: 'Cuéntanos qué ocurrió y lo revisaremos' },
+  '/contactos':       { title: 'Contactos',        sub: 'Solicitudes comerciales y reportes de problemas' },
   '/administradores': { title: 'Administradores',  sub: 'Gestión de cuentas de administrador' },
   '/respaldos':       { title: 'Respaldos',        sub: 'Copias de seguridad de la base de datos' },
   '/acerca-de':       { title: 'Acerca de',        sub: 'Información general y legal' },

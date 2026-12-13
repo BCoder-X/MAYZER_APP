@@ -4,6 +4,7 @@ const { construirFiltroPeriodo, normalizarPaginacion } = require('../utils/db.ut
 const { TIPOS_ENTIDAD_VALIDOS } = require('../utils/validacion.reglas');
 const { ESTADO_SOLICITUD_SQL } = require('../utils/solicitud.sql');
 const { filtroSede } = require('../utils/sede.utils');
+const { normalizarTipoEntidad } = require('../utils/tipoEntidad.utils');
 
 async function listar(req, res) {
   try {
@@ -25,10 +26,11 @@ async function listar(req, res) {
       clausulaWhere += ' AND (e.nombre LIKE ? OR e.nit LIKE ?)';
       params.push(`%${empresa}%`, `%${empresa}%`);
     }
-    // Tipo de solicitud: empresa, grupo SENA o persona (independiente).
-    if (tipo_entidad && TIPOS_ENTIDAD_VALIDOS.includes(tipo_entidad)) {
+    // Tipo de solicitud: empresa, institución o persona (independiente).
+    const tipoFiltro = normalizarTipoEntidad(tipo_entidad);
+    if (tipoFiltro && TIPOS_ENTIDAD_VALIDOS.includes(tipoFiltro)) {
       clausulaWhere += ' AND e.tipo_entidad = ?';
-      params.push(tipo_entidad);
+      params.push(tipoFiltro);
     }
     const periodo = construirFiltroPeriodo(anio, mes, 's.created_at');
     if (periodo.filtro) { clausulaWhere += ' ' + periodo.filtro; params.push(...periodo.params); }

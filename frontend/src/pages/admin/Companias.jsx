@@ -2,11 +2,11 @@
  * pages/admin/Companias.jsx
  * Responsabilidad : Gestión de compañías (clientes de MAYZER) para el Supervisor: plan contratado
  *                   (B2C Profesional o B2B), cupo de cuentas institucionales, gerente empresarial y
- *                   estado. Los límites y precios de referencia vienen del backend (/public/planes);
+ *                   estado. Los planes (incluidos los paquetes personalizados) vienen del catálogo que se edita en «Planes y paquetes»;
  *                   no hay cobro automático.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { CompaniaService, ContactoPublicoService } from '../../services';
+import { CompaniaService, PlanService } from '../../services';
 import { SkeletonTabla } from '../../components/common/Skeleton.jsx';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import ResponsiveTable from '../../components/common/ResponsiveTable.jsx';
@@ -53,9 +53,9 @@ function ModalCompania({ compania, planes, onClose, onDone }) {
         <div className="form-group">
           <label htmlFor="comp-plan">Plan contratado</label>
           <Select id="comp-plan" value={plan} onChange={e => setPlan(e.target.value)}>
-            {planes.map(p => (
+            {planes.filter(p => p.activo || p.codigo === compania?.plan).map(p => (
               <option key={p.codigo} value={p.codigo}>
-                {p.segmento} · {p.nombre} — {p.cuentas} cuenta(s) · {formatearPesos(p.precioMensual)}/mes (ref.)
+                {p.segmento === 'B2C' ? 'B2C' : 'B2B'} · {p.nombre} — {p.cuentas} cuenta(s) · {formatearPesos(p.precioMensual)}/mes (ref.){p.activo ? '' : ' · oculto'}
               </option>
             ))}
           </Select>
@@ -148,7 +148,7 @@ export default function Companias() {
   const cargar = useCallback(async () => {
     setCargando(true); setError('');
     try {
-      const [c, p] = await Promise.all([CompaniaService.listar(), ContactoPublicoService.planes()]);
+      const [c, p] = await Promise.all([CompaniaService.listar(), PlanService.listar()]);
       setLista(c.data); setPlanes(p.data.planes);
     } catch (e) { setError(errMsg(e, 'No se pudieron cargar las compañías')); }
     finally { setCargando(false); }

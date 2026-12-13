@@ -4,8 +4,8 @@ const { handleError }        = require('../utils/response.utils');
 const { registrarAuditoria } = require('../middleware/audit.middleware');
 const { errorPasswordNueva } = require('../utils/validacion.reglas');
 const { enteroPositivo }     = require('../utils/sede.utils');
-const { PLANES, CODIGOS_PLAN } = require('../config/planes');
 const { verificarCupoCuenta }  = require('../utils/compania.utils');
+const { obtenerPlan, listarPlanes } = require('../utils/plan.utils');
 
 // Gestión de COMPAÑÍAS (clientes de MAYZER). Solo el SUPERVISOR (operador de la plataforma).
 //  · Una compañía agrupa cuentas institucionales (sedes) según su plan.
@@ -24,27 +24,32 @@ const auditar = (req, operacion, id, datoAntes, datoDespues) => registrarAuditor
 async function listar(req, res) {
   try {
     const [filas] = await pool.execute(
-      `SELECT co.id, co.nombre, co.tipo, co.plan, co.cuentas_contratadas, co.activo, co.created_at,
+      `SELECT co.id, co.nombre, co.tipo, co.plan, pl.nombre AS plan_nombre, pl.activo AS plan_activo,
+              co.cuentas_contratadas, co.activo, co.created_at,
               (SELECT COUNT(*) FROM sede s WHERE s.compania_id = co.id) AS cuentas_usadas,
               g.id AS gerente_id, g.nombre_completo AS gerente_nombre, g.nombre_usuario AS gerente_usuario,
               g.email AS gerente_email, g.activo AS gerente_activo
        FROM compania co
+       LEFT JOIN plan pl ON pl.codigo = co.plan
        LEFT JOIN usuario g ON g.compania_id = co.id AND g.rol_id = ?
        ORDER BY co.nombre, co.id`, [CAT.rol.GERENTE]);
-    res.json(filas.map((f) => ({ ...f, plan_nombre: PLANES[f.plan]?.nombre ?? f.plan })));
+    res.json(filas.map((f) => ({ ...f, plan_nombre: f.plan_nombre ?? f.plan })));
   } catch (e) { handleError(res, e, 'listar companias', 'Error al cargar las compañías'); }
 }
 
 async function crear(req, res) {
   const nombre = limpiar(req.body?.nombre);
-  const def = PLANES[req.body?.plan];
   if (!nombre) return res.status(400).json({ error: 'El nombre de la compañía es obligatorio' });
   if (nombre.length > 150) return res.status(400).json({ error: 'El nombre admite máximo 150 caracteres' });
-  if (!def) return res.status(400).json({ error: `Plan inválido. Opciones: ${CODIGOS_PLAN.join(', ')}` });
   try {
+    const def = await obtenerPlan(pool, req.body?.plan);
+    if (!def || !def.activo) {
+      const opciones = (await listarPlanes(pool, { soloActivos: true })).map((p) => p.codigo).join(', ');
+      return res.status(400).json({ error: `Plan inválido o no disponible. Opciones: ${opciones}` });
+    }
     const [r] = await pool.execute(
       'INSERT INTO compania (nombre, tipo, plan, cuentas_contratadas) VALUES (?,?,?,?)',
-      [nombre, def.tipoCompania, def.codigo, def.cuentas]);
+      [nombre, def.segmento === 'B2C' ? 'PROFESIONAL' : 'EMPRESARIAL', def.codigo, def.cuentas]);
     await auditar(req, 'CREATE', r.insertId, null, { nombre, plan: def.codigo });
     res.status(201).json({ id: r.insertId, mensaje: 'Compañía creada' });
   } catch (e) { handleError(res, e, 'crear compania', 'Error al crear la compañía'); }
@@ -58,29 +63,36 @@ async function actualizar(req, res) {
   const plan = req.body?.plan;
   if (nombre === undefined && plan === undefined) return res.status(400).json({ error: 'Indica el nombre o el plan a cambiar' });
   if (nombre !== undefined && (!nombre || nombre.length > 150)) return res.status(400).json({ error: 'Nombre de compañía inválido' });
-  if (plan !== undefined && !PLANES[plan]) return res.status(400).json({ error: `Plan inválido. Opciones: ${CODIGOS_PLAN.join(', ')}` });
 
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
     const [[actual]] = await conn.execute('SELECT * FROM compania WHERE id = ? FOR UPDATE', [id]);
     if (!actual) { await conn.rollback(); return res.status(404).json({ error: 'Compañía no encontrada' }); }
-    const def = PLANES[plan ?? actual.plan];
-    if (plan !== undefined) {
+    const def = await obtenerPlan(conn, plan ?? actual.plan);
+    if (!def) { await conn.rollback(); return res.status(400).json({ error: 'Plan inválido' }); }
+    // Solo se puede ASIGNAR un plan visible; conservar el actual (aunque luego se haya ocultado) siempre se permite.
+    if (plan !== undefined && plan !== actual.plan && !def.activo) {
+      await conn.rollback();
+      return res.status(400).json({ error: 'Plan inválido o no disponible' });
+    }
+    if (plan !== undefined && plan !== actual.plan) {
       const [[{ n }]] = await conn.execute('SELECT COUNT(*) AS n FROM sede WHERE compania_id = ?', [id]);
       if (n > def.cuentas) {
         await conn.rollback();
         return res.status(409).json({ error: `El plan ${def.nombre} permite ${def.cuentas} cuenta(s) y la compañía ya tiene ${n}. Mueve cuentas a otra compañía primero.` });
       }
       const [[{ g }]] = await conn.execute('SELECT COUNT(*) AS g FROM usuario WHERE compania_id = ? AND rol_id = ?', [id, CAT.rol.GERENTE]);
-      if (def.tipoCompania === 'PROFESIONAL' && g > 0) {
+      if (def.segmento === 'B2C' && g > 0) {
         await conn.rollback();
         return res.status(409).json({ error: 'El plan Profesional (B2C) no tiene gerente empresarial: desactiva o retira el gerente antes de cambiar de plan' });
       }
     }
     await conn.execute(
       'UPDATE compania SET nombre = ?, tipo = ?, plan = ?, cuentas_contratadas = ? WHERE id = ?',
-      [nombre ?? actual.nombre, def.tipoCompania, def.codigo, def.cuentas, id]);
+      // Si NO se cambia de plan se conserva lo contratado (el SUPERVISOR puede haber editado el paquete después).
+      [nombre ?? actual.nombre, def.segmento === 'B2C' ? 'PROFESIONAL' : 'EMPRESARIAL', def.codigo,
+        plan !== undefined && plan !== actual.plan ? def.cuentas : actual.cuentas_contratadas, id]);
     await conn.commit();
     await auditar(req, 'UPDATE', id, { nombre: actual.nombre, plan: actual.plan }, { nombre: nombre ?? actual.nombre, plan: def.codigo });
     res.json({ mensaje: 'Compañía actualizada' });

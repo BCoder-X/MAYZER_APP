@@ -8,7 +8,6 @@ import { NOMBRE_APP, LEMA_APP, VERSION_APP } from '../../config/acercaDe.js';
 import styles from './Publico.module.css';
 
 const COMERCIAL = (motivo) => `/contacto?tipo=comercial&motivo=${motivo}#formulario`;
-const SOPORTE   = (cat)    => `/contacto?tipo=soporte&categoria=${cat}#formulario`;
 
 export const COLUMNAS_FOOTER = [
   { titulo: 'Plataforma', enlaces: [
@@ -25,7 +24,7 @@ export const COLUMNAS_FOOTER = [
   ]},
   { titulo: 'Ayuda y soporte', enlaces: [
     { to: '/ayuda',                  texto: 'Centro de ayuda' },
-    { to: '/contacto?tipo=soporte#formulario', texto: 'Reportar un problema' },
+    { to: '/reportar-problema',      texto: 'Reportar un problema (desde tu panel)' },
     { to: '/ayuda#contacto',         texto: 'Contactar soporte' },
     { to: '/solicitud',              texto: 'Solicitar un curso' },
   ]},
@@ -37,12 +36,6 @@ export const CONTACTO_FOOTER = [
     { to: COMERCIAL('COTIZACION'),   texto: 'Cotizaciones empresariales' },
     { to: COMERCIAL('CONTRATACION'), texto: 'Contratación de cuentas' },
     { to: COMERCIAL('DEMOSTRACION'), texto: 'Solicitud de demostración' },
-  ]},
-  { titulo: 'Reportar un problema', enlaces: [
-    { to: SOPORTE('ACCESO'),            texto: 'Problemas de acceso' },
-    { to: SOPORTE('ERROR'),             texto: 'Errores de funcionamiento' },
-    { to: SOPORTE('INCIDENTE_TECNICO'), texto: 'Incidentes técnicos' },
-    { to: SOPORTE('CONSULTA'),          texto: 'Consultas de soporte' },
   ]},
 ];
 
@@ -75,6 +68,7 @@ export default function PublicFooter() {
         {COLUMNAS_FOOTER.map(c => <Lista key={c.titulo} {...c} />)}
         <div className={styles.footGrupo}>
           <h3 className={styles.footTitulo}>Contacto comercial</h3>
+          <p className={styles.footAyuda}>¿Ya usas MAYZER y tienes un problema? Repórtalo desde tu panel.</p>
           {CONTACTO_FOOTER.map(g => (
             <div key={g.titulo} className={styles.footSub}>
               <h4>{g.titulo}</h4>

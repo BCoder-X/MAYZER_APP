@@ -2,10 +2,12 @@ const { pool }         = require('../config/db');
 const { handleError }  = require('../utils/response.utils');
 const { normalizarPaginacion } = require('../utils/db.utils');
 const { alcanceSede, filtroSede, enteroPositivo } = require('../utils/sede.utils');
+const { normalizarTipoEntidad } = require('../utils/tipoEntidad.utils');
+const { TIPOS_ENTIDAD_VALIDOS } = require('../utils/validacion.reglas');
 
 async function listar(req, res) {
   try {
-    const { buscar, empresa, ciudad_id } = req.query;
+    const { buscar, empresa, ciudad_id, tipo_entidad } = req.query;
     const params = [];
     let clausulaWhere = 'WHERE e.deleted_at IS NULL';
 
@@ -14,6 +16,12 @@ async function listar(req, res) {
     if (textoBusqueda) {
       clausulaWhere += ' AND (e.nombre LIKE ? OR e.nit LIKE ?)';
       params.push(`%${textoBusqueda}%`, `%${textoBusqueda}%`);
+    }
+    // Tipo(s) de entidad: lista separada por comas (p. ej. «empresa,persona» o «institucion»). Los valores que no
+    // existan se ignoran; sin parámetro se listan todos.
+    if (typeof tipo_entidad === 'string' && tipo_entidad) {
+      const tipos = [...new Set(tipo_entidad.split(',').map((t) => normalizarTipoEntidad(t.trim())).filter((t) => TIPOS_ENTIDAD_VALIDOS.includes(t)))];
+      if (tipos.length) { clausulaWhere += ` AND e.tipo_entidad IN (${tipos.map(() => '?').join(',')})`; params.push(...tipos); }
     }
     if (ciudad_id) {
       clausulaWhere += ' AND e.ciudad_id = ?';

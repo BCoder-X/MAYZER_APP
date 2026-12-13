@@ -3,12 +3,12 @@ import { onChangeTelefono, onChangeNit, soloLetras, soloDigitos } from '../../ut
 import Select from '../common/Select.jsx';
 export default function SeccionEmpresa({ tipoEntidad, empresa, ciudades, onChange }) {
   const esPersona   = tipoEntidad === 'persona';
-  const esGrupoSENA = tipoEntidad === 'grupo SENA';
+  const esInstitucion = tipoEntidad === 'institucion';
 
-  const labelNombre = esGrupoSENA ? 'Nombre del grupo' : 'Nombre de la empresa';
-  const labelNit    = esGrupoSENA ? 'Número de ficha' : 'NIT';
-  const phNombre    = esGrupoSENA ? 'Ej. Grupo Mantenimiento Industrial' : 'Ej. Maizer S.A.S.';
-  const phNit       = esGrupoSENA ? 'Ej. 2887654' : 'Ej. 9001234567';
+  const labelNombre = esInstitucion ? 'Nombre de la institución' : 'Nombre de la empresa';
+  const labelNit    = 'NIT';
+  const phNombre    = esInstitucion ? 'Ej. Institución Educativa Central' : 'Ej. Maizer S.A.S.';
+  const phNit       = 'Ej. 9001234567';
 
   // Para "persona" el solicitante ES el aspirante: nombre, documento, correo
   // y teléfono se capturan una sola vez en el formulario del aspirante
@@ -16,7 +16,7 @@ export default function SeccionEmpresa({ tipoEntidad, empresa, ciudades, onChang
   return (
     <div className="fp-card">
       <div className="fp-card-title">
-        Información de {esPersona ? 'contacto' : esGrupoSENA ? 'el grupo SENA' : 'la Empresa'}
+        Información de {esPersona ? 'contacto' : esInstitucion ? 'la Institución' : 'la Empresa'}
       </div>
       {esPersona && (
         <p className="fp-field-hint" style={{ marginTop: '-4px', marginBottom: '12px' }}>

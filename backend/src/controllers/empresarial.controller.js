@@ -1,7 +1,7 @@
 const { pool, CAT }   = require('../config/db');
 const { handleError } = require('../utils/response.utils');
 const { enteroPositivo } = require('../utils/sede.utils');
-const { PLANES }      = require('../config/planes');
+const { obtenerPlan } = require('../utils/plan.utils');
 
 // Supervisión empresarial — SOLO LECTURA. Rol GERENTE.
 // La compañía sale SIEMPRE de req.usuario.compania_id (leída de la BD por el middleware de autenticación);
@@ -36,8 +36,9 @@ async function resumen(req, res) {
     if (!comp) return res.status(404).json({ error: 'Compañía no encontrada' });
     const [cuentas] = await pool.execute(`${RESUMEN_CUENTA} ORDER BY s.nombre`, paramsResumen(companiaId));
     const suma = (k) => cuentas.reduce((a, c) => a + Number(c[k]), 0);
+    const plan = await obtenerPlan(pool, comp.plan);
     res.json({
-      compania: { ...comp, plan_nombre: PLANES[comp.plan]?.nombre ?? comp.plan },
+      compania: { ...comp, plan_nombre: plan?.nombre ?? comp.plan },
       consolidado: {
         cuentas_usadas: cuentas.length,
         cuentas_activas: cuentas.filter((c) => c.activo).length,

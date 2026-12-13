@@ -12,3 +12,4 @@
 .pie { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13px; }
 .pie a { color: var(--brand-text); }
 .acciones { margin-left: auto; display: flex; gap: 6px; }
+.navegador { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }

@@ -2,7 +2,8 @@ import s from './TipoEntidadBadge.module.css';
 
 const TIPO_MAP = {
   'empresa':    { label: 'Empresa',        color: '#1a6bbf', bg: '#e8f0fb' },
-  'grupo SENA': { label: 'Grupo SENA',     color: '#1e7e34', bg: '#e6f4ea' },
+  'institucion': { label: 'Institución',    color: '#1e7e34', bg: '#e6f4ea' },
+  'grupo SENA':  { label: 'Institución',    color: '#1e7e34', bg: '#e6f4ea' },   // valor anterior a 2.1 (por si llega en datos viejos)
   'persona':    { label: 'Independiente',  color: '#7b3f00', bg: '#fff3e0' },
 };
 

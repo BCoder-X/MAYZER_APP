@@ -1,6 +1,6 @@
 # Base de datos MAYZER
 
-La base de datos se define con **dos archivos SQL** (estado final) y, para actualizar bases que ya existen, **un único script de migración** (`backend/src/scripts/migrar_2_0_0.js`, ver «Actualizar a 2.0.0» más abajo):
+La base de datos se define con **dos archivos SQL** (estado final) y, para actualizar bases que ya existen, **migraciones aditivas e idempotentes** (`backend/src/scripts/migrar_2_0_0.js` y `migrar_2_1_0.js`, que se ejecutan en orden con `npm run db:migrar`; ver «Actualizar a 2.x» más abajo):
 
 | Archivo | Contenido |
 |---|---|
@@ -38,24 +38,27 @@ Rehacer una base de PRUEBA desde cero: `npm run db:init -- --recrear --confirmar
 
 ## Modelo comercial 2.x (compañías y cuentas institucionales)
 - `compania` 1—N `sede` (cada **sede es una cuenta institucional**; la sede ya era el límite de aislamiento) · `compania` 1—1 `usuario` GERENTE.
-- `compania.tipo`: `PROFESIONAL` (B2C, una sola cuenta, plan Profesional) o `EMPRESARIAL` (B2B: Institucional 1, Empresarial 5, Empresarial Plus 10, Corporativo 20 cuentas). El CHECK `chk_compania_tipo_plan` impide combinaciones inválidas. Los límites (2 instructores y 3 cursos activos en Profesional) y los precios de referencia viven en `backend/src/config/planes.js`, no en la BD; **no hay cobro automático**.
+- `compania.tipo`: `PROFESIONAL` (B2C, una sola cuenta, plan Profesional) o `EMPRESARIAL` (B2B). `compania.plan` es el `codigo` de un plan del catálogo `plan` (FK `fk_compania_plan`); el CHECK `chk_compania_tipo_plan` impide combinaciones inválidas.
+- **`plan` (2.1, catálogo editable):** planes B2C/B2B **y paquetes personalizados con cualquier número de cuentas**. Guarda nombre, precio de referencia (COP/mes), cuentas, límites de instructores y cursos activos por cuenta (`NULL` = sin tope), descripción, características (lista JSON), `destacado`, `activo` (visible en la web) y `predeterminado`. El SUPERVISOR lo edita desde el panel y la web pública lo lee directamente, por lo que los cambios se ven al instante. `codigo` es la clave estable (no se edita). Los 5 planes predeterminados se siembran con `seed.sql`/la migración 2.1.0 **solo si faltan** (no pisan ediciones); `PROFESIONAL` e `INSTITUCIONAL` los usa el sistema y no se ocultan ni se eliminan. Las `cuentas_contratadas` de cada compañía son una copia de lo contratado: cambiar un plan no altera contratos vigentes (las cuentas de un plan en uso no se pueden modificar). **No hay cobro automático.**
 - `sede.compania_id` es NOT NULL con FK (no se borra una compañía con cuentas).
 - Rol `GERENTE` (id 4): `usuario.sede_id` NULL y `usuario.compania_id` obligatorio; los demás roles no llevan `compania_id` (`chk_usuario_gerente`). Un gerente por compañía (`gerente_compania_id`, columna generada UNIQUE). El gerente solo consulta (rutas `/api/mi-compania/*`); la compañía se lee de la BD en cada petición, nunca del token ni del cliente.
 - `empresa` **no** es la compañía: sigue siendo la entidad externa que solicita un curso.
-- `contacto_solicitud`: solicitudes de los formularios públicos (comercial y soporte); correo y teléfono cifrados; las atiende el SUPERVISOR.
+- `contacto_solicitud`: solicitudes del formulario público de contacto **comercial** (con `plan_interes`); correo y teléfono cifrados; las atiende el SUPERVISOR. Las filas `SOPORTE` de 2.0.x se conservan (ya no se crean).
+- `reporte_problema` (2.1): reportes de problemas de administradores e instructores desde el panel. El usuario solo aporta `tipo` y `nota`; el servidor guarda además una «foto» de nombre, correo, rol, tipo de cuenta, cuenta, compañía, plan, versión y navegador (las FK pasan a NULL si luego se elimina al usuario o la cuenta, la foto se conserva).
+- `empresa.tipo_entidad` (2.1): `empresa`, `institucion` (antes `grupo SENA`; la migración convierte las filas) y `persona` (independiente).
 
 ## Datos cifrados
 `aspirante.numero_documento/email/telefono` y `aspirante_medico.eps/arl/antecedentes/medicamentos` son `VARBINARY` con texto cifrado: formato actual `enc:v2:<iv>:<tag>:<datos>` (AES-256-GCM); se siguen leyendo los valores antiguos `<iv>:<datos>` (AES-256-CBC) y el texto plano heredado. `numero_documento_hash` es un HMAC-SHA256 para búsqueda exacta.
 
-## Actualizar a 2.0.0 una instalación 1.0.0.0 (producción)
-`schema.sql` solo corre con el volumen vacío, así que una base 1.0.0.0 **se migra** con el script, que es aditivo, idempotente y no borra ni reescribe datos:
+## Actualizar a 2.x una instalación existente (producción)
+`schema.sql` solo corre con el volumen vacío, así que una base existente **se migra** con los scripts, que son aditivos, idempotentes y no borran ni reescriben datos. `npm run db:migrar` aplica en orden solo los que falten (1.0.0.0 → 2.0.0 → 2.1.0):
 ```bash
 mysqldump --single-transaction --routines --triggers -u root -p mayzer_db > respaldo_antes_2.0.0.sql   # 1) respaldo y prueba de restauración
 cd backend
 npm run db:migrar -- --verificar     # 2) informa qué falta (no cambia nada)
 npm run db:migrar                    # 3) aplica la migración
 ```
-Qué hace: crea `compania`; agrega `sede.compania_id` y vincula **cada sede existente a una compañía nueva propia** (EMPRESARIAL · plan Institucional · 1 cuenta · mismo nombre; sin límites de instructores/cursos, así que nada deja de funcionar); agrega `usuario.compania_id`, `gerente_compania_id`, reemplaza `chk_usuario_sede` y agrega `chk_usuario_gerente`; inserta el rol GERENTE (id 4); crea `contacto_solicitud`. Después, el SUPERVISOR reagrupa las cuentas por cliente en «Compañías»/«Administradores» y crea los gerentes. Reversa: restaurar el respaldo.
+Qué hace: crea `compania`; agrega `sede.compania_id` y vincula **cada sede existente a una compañía nueva propia** (EMPRESARIAL · plan Institucional · 1 cuenta · mismo nombre; sin límites de instructores/cursos, así que nada deja de funcionar); agrega `usuario.compania_id`, `gerente_compania_id`, reemplaza `chk_usuario_sede` y agrega `chk_usuario_gerente`; inserta el rol GERENTE (id 4); crea `contacto_solicitud`. Después, el SUPERVISOR reagrupa las cuentas por cliente en «Compañías»/«Administradores» y crea los gerentes. **2.1.0** agrega: tabla `plan` con los 5 planes predeterminados, `compania.plan` pasa de ENUM a VARCHAR con FK a `plan.codigo` (los valores no cambian), `empresa.tipo_entidad` «grupo SENA» → «institucion» (las filas se **convierten**), `contacto_solicitud.plan_interes` y la tabla `reporte_problema`. Reversa: restaurar el respaldo.
 
 ## Actualizar una instalación EXISTENTE sin perder datos
 1. **Respaldo completo**: `mysqldump --single-transaction --routines --triggers -u root -p mayzer_db > respaldo_$(date +%F).sql`. Prueba la restauración en una base aparte.

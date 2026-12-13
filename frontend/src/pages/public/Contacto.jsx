@@ -1,25 +1,25 @@
 /**
  * pages/public/Contacto.jsx
- * Responsabilidad : Página de contacto (ruta «/contacto») con DOS canales separados:
- *                   · Comercial: comprar MAYZER (información, cotización, contratación, demostración).
- *                   · Soporte técnico: reportar un problema.
- *                   Cada formulario valida en el cliente y en el servidor. La solicitud queda registrada
- *                   en el sistema (la atiende el equipo desde su bandeja); el mensaje de éxito solo
- *                   confirma ese registro, no promete envío de correo.
- * Admite enlaces: /contacto?tipo=comercial|soporte&motivo=…&categoria=…&plan=…
+ * Responsabilidad : Página de contacto COMERCIAL (ruta «/contacto»): información, cotizaciones empresariales,
+ *                   contratación de cuentas y demostraciones. La solicitud queda registrada en el sistema (la
+ *                   atiende el equipo desde su bandeja); el mensaje de éxito solo confirma ese registro, no
+ *                   promete envío de correo.
+ *                   El reporte de problemas ya NO está aquí: lo hacen los administradores e instructores desde
+ *                   su panel («Reportar un problema»). Los enlaces antiguos con ?tipo=soporte muestran un aviso.
+ * Admite enlaces: /contacto?motivo=…&plan=<código de plan>
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ContactoPublicoService } from '../../services';
 import Icon from '../../components/common/Icon.jsx';
-import { MOTIVOS_COMERCIAL, CATEGORIAS_SOPORTE } from '../../utils/contacto.js';
+import { MOTIVOS_COMERCIAL } from '../../utils/contacto.js';
+import { formatearPesos } from '../../utils/planes.js';
 import { NOMBRE_APP } from '../../config/acercaDe.js';
 import styles from '../../components/public/Publico.module.css';
 
 const RE_NOMBRE = /^[a-zA-ZÁÉÍÓÚÑÜáéíóúñü][a-zA-ZÁÉÍÓÚÑÜáéíóúñü\s.'-]*$/;
 const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const RE_TEL = /^[0-9+()\-\s]{7,20}$/;
-const PLAN_A_CUENTAS = { PROFESIONAL: 1, INSTITUCIONAL: 1, EMPRESARIAL: 5, EMPRESARIAL_PLUS: 10, CORPORATIVO: 20 };
 
 function Campo({ id, etiqueta, error, ayuda, ancho = false, children }) {
   return (
@@ -97,10 +97,39 @@ function validarComun(v) {
 
 function FormComercial({ inicial }) {
   const [v, setV] = useState({
-    nombre: '', organizacion: '', email: '', telefono: '', tipo_cliente: inicial.tipo_cliente,
-    cuentas: inicial.cuentas, motivo: inicial.motivo, mensaje: '',
+    nombre: '', organizacion: '', email: '', telefono: '', tipo_cliente: 'EMPRESARIAL',
+    cuentas: '1', motivo: inicial.motivo, plan: '', mensaje: '',
   });
+  // Planes visibles (los mismos que la sección de precios: se leen de la base de datos).
+  const [planes, setPlanes] = useState([]);
+  useEffect(() => {
+    let vivo = true;
+    ContactoPublicoService.planes().then(({ data }) => {
+      if (!vivo) return;
+      setPlanes(data.planes);
+      const p = data.planes.find(x => x.codigo === inicial.plan);
+      if (p) setV(prev => ({ ...prev, plan: p.codigo, tipo_cliente: p.segmento === 'B2C' ? 'PROFESIONAL' : 'EMPRESARIAL', cuentas: String(p.cuentas) }));
+    }).catch(() => {});   // sin planes el formulario sigue funcionando (el plan es opcional)
+    return () => { vivo = false; };
+  }, [inicial.plan]);
+
   const set = (k) => (e) => setV(p => ({ ...p, [k]: e.target.value }));
+  // Elegir un plan fija el tipo de cliente y la cantidad de cuentas; cambiar el tipo de cliente limpia un plan que no corresponda.
+  const elegirPlan = (e) => {
+    const p = planes.find(x => x.codigo === e.target.value);
+    setV(prev => p
+      ? { ...prev, plan: p.codigo, tipo_cliente: p.segmento === 'B2C' ? 'PROFESIONAL' : 'EMPRESARIAL', cuentas: String(p.cuentas) }
+      : { ...prev, plan: '' });
+  };
+  const elegirTipo = (e) => {
+    const tipo = e.target.value;
+    setV(prev => {
+      const p = planes.find(x => x.codigo === prev.plan);
+      const incompatible = p && ((p.segmento === 'B2C') !== (tipo === 'PROFESIONAL'));
+      return { ...prev, tipo_cliente: tipo, ...(incompatible ? { plan: '' } : {}) };
+    });
+  };
+  const planesDelTipo = planes.filter(p => (p.segmento === 'B2C') === (v.tipo_cliente === 'PROFESIONAL'));
   const validar = (x) => {
     const e = validarComun(x);
     if (x.tipo_cliente === 'EMPRESARIAL' && !x.organizacion.trim()) e.organizacion = 'Indica la empresa o institución';
@@ -114,6 +143,7 @@ function FormComercial({ inicial }) {
   const envio = useEnvio(validar, (x) => ContactoPublicoService.comercial({
     nombre: x.nombre.trim(), organizacion: x.organizacion.trim(), email: x.email.trim(), telefono: x.telefono.trim(),
     tipo_cliente: x.tipo_cliente, cuentas: x.tipo_cliente === 'PROFESIONAL' ? 1 : Number(x.cuentas), motivo: x.motivo, mensaje: x.mensaje.trim(),
+    ...(x.plan ? { plan: x.plan } : {}),
   }));
   const { errores: er } = envio;
   const emp = v.tipo_cliente === 'EMPRESARIAL';
@@ -126,7 +156,7 @@ function FormComercial({ inicial }) {
         <Campo id="nombre" etiqueta="Nombre" error={er.nombre}><input {...attrs('nombre', er.nombre)} value={v.nombre} onChange={set('nombre')} autoComplete="name" maxLength={150} /></Campo>
         <Campo id="email" etiqueta="Correo electrónico" error={er.email}><input {...attrs('email', er.email)} type="email" value={v.email} onChange={set('email')} autoComplete="email" maxLength={150} /></Campo>
         <Campo id="tipo_cliente" etiqueta="Tipo de cliente" error={er.tipo_cliente}>
-          <select {...attrs('tipo_cliente', er.tipo_cliente)} value={v.tipo_cliente} onChange={set('tipo_cliente')}>
+          <select {...attrs('tipo_cliente', er.tipo_cliente)} value={v.tipo_cliente} onChange={elegirTipo}>
             <option value="EMPRESARIAL">Empresarial (empresa o institución)</option>
             <option value="PROFESIONAL">Profesional (independiente)</option>
           </select>
@@ -144,6 +174,17 @@ function FormComercial({ inicial }) {
             <input {...attrs('cuentas', null, true)} value="1" disabled readOnly />
           </Campo>
         )}
+        <Campo id="plan" etiqueta="Plan de interés (opcional)" error={er.plan} ancho
+          ayuda="Elige un plan o paquete y completamos la cantidad de cuentas; si no estás seguro, déjalo en blanco.">
+          <select {...attrs('plan', er.plan, true)} value={v.plan} onChange={elegirPlan}>
+            <option value="">Aún no lo sé</option>
+            {planesDelTipo.map(p => (
+              <option key={p.codigo} value={p.codigo}>
+                {p.nombre} · {p.cuentas === 1 ? '1 cuenta' : `${p.cuentas} cuentas`} · {formatearPesos(p.precioMensual)}/mes (ref.)
+              </option>
+            ))}
+          </select>
+        </Campo>
         <Campo id="motivo" etiqueta="Motivo de contacto" error={er.motivo} ancho>
           <select {...attrs('motivo', er.motivo)} value={v.motivo} onChange={set('motivo')}>
             <option value="">Selecciona un motivo</option>
@@ -163,101 +204,42 @@ function FormComercial({ inicial }) {
   );
 }
 
-function FormSoporte({ inicial }) {
-  const [v, setV] = useState({ nombre: '', email: '', tipo_cliente: '', categoria: inicial.categoria, mensaje: '', informacion_adicional: '' });
-  const set = (k) => (e) => setV(p => ({ ...p, [k]: e.target.value }));
-  const validar = (x) => {
-    const e = validarComun(x);
-    if (!x.categoria) e.categoria = 'Selecciona la categoría del problema';
-    if (x.informacion_adicional.length > 1000) e.informacion_adicional = 'Máximo 1000 caracteres';
-    return e;
-  };
-  const envio = useEnvio(validar, (x) => ContactoPublicoService.soporte({
-    nombre: x.nombre.trim(), email: x.email.trim(), tipo_cliente: x.tipo_cliente, categoria: x.categoria,
-    mensaje: x.mensaje.trim(), informacion_adicional: x.informacion_adicional.trim(),
-  }));
-  const { errores: er } = envio;
-
-  if (envio.exito) return <Exito mensaje={envio.exito} onOtra={() => { envio.reiniciar(); setV(p => ({ ...p, mensaje: '', informacion_adicional: '' })); }} />;
-  return (
-    <form onSubmit={(e) => envio.onSubmit(e, v)} noValidate aria-label="Soporte técnico">
-      {envio.general && <div className={styles.alertaForm} role="alert">{envio.general}</div>}
-      <div className={styles.filaCampos}>
-        <Campo id="nombre" etiqueta="Nombre" error={er.nombre}><input {...attrs('nombre', er.nombre)} value={v.nombre} onChange={set('nombre')} autoComplete="name" maxLength={150} /></Campo>
-        <Campo id="email" etiqueta="Correo" error={er.email}><input {...attrs('email', er.email)} type="email" value={v.email} onChange={set('email')} autoComplete="email" maxLength={150} /></Campo>
-        <Campo id="tipo_cliente" etiqueta="Tipo de cuenta" error={er.tipo_cliente}>
-          <select {...attrs('tipo_cliente', er.tipo_cliente)} value={v.tipo_cliente} onChange={set('tipo_cliente')}>
-            <option value="">Selecciona</option>
-            <option value="PROFESIONAL">Profesional</option>
-            <option value="EMPRESARIAL">Empresarial</option>
-          </select>
-        </Campo>
-        <Campo id="categoria" etiqueta="Categoría del problema" error={er.categoria}>
-          <select {...attrs('categoria', er.categoria)} value={v.categoria} onChange={set('categoria')}>
-            <option value="">Selecciona una categoría</option>
-            {CATEGORIAS_SOPORTE.map(c => <option key={c.valor} value={c.valor}>{c.etiqueta}</option>)}
-          </select>
-        </Campo>
-        <Campo id="mensaje" etiqueta="Descripción del problema" error={er.mensaje} ancho>
-          <textarea {...attrs('mensaje', er.mensaje)} value={v.mensaje} onChange={set('mensaje')} maxLength={2000} />
-          <div className={styles.contador}>{v.mensaje.length}/2000</div>
-        </Campo>
-        <Campo id="informacion_adicional" etiqueta="Información adicional para identificar el incidente (opcional)" error={er.informacion_adicional}
-          ayuda="Por ejemplo: tu usuario, la compañía o cuenta, la pantalla donde ocurrió, la fecha y hora y el navegador. No escribas contraseñas." ancho>
-          <textarea {...attrs('informacion_adicional', er.informacion_adicional, true)} style={{ minHeight: 90 }} value={v.informacion_adicional} onChange={set('informacion_adicional')} maxLength={1000} />
-        </Campo>
-      </div>
-      <div className={styles.formPie}>
-        <small>Para consultas de compra o cotización usa el canal comercial.</small>
-        <button type="submit" className={`${styles.btn} ${styles.btnPrimario}`} disabled={envio.enviando}>{envio.enviando ? 'Enviando…' : 'Reportar problema'}</button>
-      </div>
-    </form>
-  );
-}
-
 export default function Contacto() {
-  const [params, setParams] = useSearchParams();
-  const tipo = params.get('tipo') === 'soporte' ? 'soporte' : 'comercial';
+  const [params] = useSearchParams();
   useEffect(() => { document.title = `Contacto · ${NOMBRE_APP}`; }, []);
+  // Los enlaces anteriores a 2.1 (?tipo=soporte) llegaban al formulario de soporte, que se movió al panel.
+  const eraSoporte = params.get('tipo') === 'soporte';
 
-  // Valores iniciales desde el enlace (planes, footer). Solo se aceptan valores conocidos.
-  const inicial = useMemo(() => {
-    const plan = params.get('plan');
-    const motivo = params.get('motivo');
-    const categoria = params.get('categoria');
-    return {
-      tipo_cliente: plan === 'PROFESIONAL' ? 'PROFESIONAL' : 'EMPRESARIAL',
-      cuentas: plan && PLAN_A_CUENTAS[plan] ? String(PLAN_A_CUENTAS[plan]) : '1',
-      motivo: MOTIVOS_COMERCIAL.some(m => m.valor === motivo) ? motivo : '',
-      categoria: CATEGORIAS_SOPORTE.some(c => c.valor === categoria) ? categoria : '',
-    };
-  }, [params]);
-
-  const elegir = (t) => setParams(prev => { const n = new URLSearchParams(prev); n.set('tipo', t); return n; }, { replace: true });
+  // Valores iniciales desde el enlace (planes, footer). Solo se aceptan motivos conocidos; el plan se valida
+  // contra la lista que devuelve el servidor.
+  const motivo = params.get('motivo');
+  const inicial = {
+    motivo: MOTIVOS_COMERCIAL.some(m => m.valor === motivo) ? motivo : '',
+    plan: params.get('plan') || '',
+  };
 
   return (
     <>
       <div className={`${styles.cabPagina}`}>
         <div className={`${styles.contenedor} ${styles.estrecho}`}>
-          <span className={styles.sobretitulo}>Contacto</span>
+          <span className={styles.sobretitulo}>Contacto comercial</span>
           <h1 className={styles.h2} style={{ fontSize: 'clamp(30px,4.4vw,46px)' }}>¿En qué podemos ayudarte?</h1>
-          <p className={styles.lead}>Elige el canal que corresponde: las consultas de compra y los reportes técnicos los atienden equipos distintos.</p>
+          <p className={styles.lead}>Información, cotizaciones empresariales, contratación de cuentas o una demostración de {NOMBRE_APP}.</p>
         </div>
       </div>
-      <section id="formulario" className={styles.seccion} style={{ paddingTop: 8 }} aria-label="Formularios de contacto">
+      <section id="formulario" className={styles.seccion} style={{ paddingTop: 8 }} aria-label="Formulario de contacto comercial">
         <div className={`${styles.contenedor} ${styles.estrecho}`}>
-          <div className={styles.opciones}>
-            <button type="button" className={styles.opcion} aria-pressed={tipo === 'comercial'} onClick={() => elegir('comercial')}>
-              <b><Icon name="send" size={17} /> Comprar {NOMBRE_APP}</b>
-              <span>Información, cotizaciones empresariales, contratación de cuentas o una demostración.</span>
-            </button>
-            <button type="button" className={styles.opcion} aria-pressed={tipo === 'soporte'} onClick={() => elegir('soporte')}>
-              <b><Icon name="help" size={17} /> Reportar un problema</b>
-              <span>Problemas de acceso, errores de funcionamiento, incidentes técnicos o consultas de soporte.</span>
-            </button>
-          </div>
+          {eraSoporte && (
+            <div className={styles.avisoSoporte} role="note">
+              <Icon name="info" size={18} />
+              <p>
+                Los reportes de problemas ahora se envían desde tu panel de {NOMBRE_APP}: <Link to="/reportar-problema">inicia sesión y repórtalo</Link>.
+                Si no puedes entrar, consulta el <Link to="/ayuda#contacto">centro de ayuda</Link>. Este formulario es solo para consultas comerciales.
+              </p>
+            </div>
+          )}
           <div className={styles.formCard}>
-            {tipo === 'comercial' ? <FormComercial key="c" inicial={inicial} /> : <FormSoporte key="s" inicial={inicial} />}
+            <FormComercial inicial={inicial} />
           </div>
         </div>
       </section>

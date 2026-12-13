@@ -75,6 +75,34 @@ CREATE TABLE IF NOT EXISTS correo_tipo (
 -- ── Usuarios y autenticación ─────────────────────────────────────────────
 
 -- ─────────────────────────────────────────────
+-- PLAN (catálogo comercial editable · 2.1)
+-- ─────────────────────────────────────────────
+-- Planes B2C (Profesional) y B2B (Institucional, Empresarial… y PAQUETES PERSONALIZADOS con cualquier número
+-- de cuentas). El SUPERVISOR edita nombre, precio de referencia, características y límites desde el panel; la
+-- web pública lee esta tabla, así que los cambios se ven al instante sin redesplegar. `codigo` es la clave
+-- estable que usa `compania.plan` y no se modifica. NO hay cobro automático: el precio es de referencia.
+CREATE TABLE IF NOT EXISTS plan (
+  id               INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  codigo           VARCHAR(40)  NOT NULL,
+  nombre           VARCHAR(80)  NOT NULL,
+  segmento         ENUM('B2C','B2B') NOT NULL DEFAULT 'B2B',
+  precio_mensual   INT UNSIGNED NOT NULL COMMENT 'COP por mes, valor de referencia',
+  cuentas          SMALLINT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Cuentas institucionales (sedes) que incluye',
+  max_instructores SMALLINT UNSIGNED NULL COMMENT 'NULL = sin tope numérico (uso razonable)',
+  max_cursos       SMALLINT UNSIGNED NULL COMMENT 'Cursos ACTIVOS por cuenta; NULL = sin tope numérico',
+  descripcion      VARCHAR(200) NULL,
+  caracteristicas  TEXT NULL COMMENT 'Lista JSON de textos (una característica por elemento)',
+  destacado        BOOLEAN NOT NULL DEFAULT FALSE,
+  activo           BOOLEAN NOT NULL DEFAULT TRUE COMMENT 'FALSE = oculto en la web y no asignable a compañías nuevas',
+  predeterminado   BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Sembrado por MAYZER (no se elimina); FALSE = paquete personalizado',
+  created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_plan_codigo (codigo),
+  CONSTRAINT chk_plan_cuentas CHECK (cuentas >= 1),
+  INDEX idx_plan_segmento_cuentas (segmento, cuentas)
+) ENGINE=InnoDB COMMENT='Planes comerciales y paquetes (precios de referencia, límites y características editables)';
+
+-- ─────────────────────────────────────────────
 -- COMPAÑÍA (modelo comercial 2.x · B2C + B2B)
 -- ─────────────────────────────────────────────
 -- Cliente que contrata MAYZER. Una compañía agrupa una o varias CUENTAS INSTITUCIONALES, y cada
@@ -82,14 +110,14 @@ CREATE TABLE IF NOT EXISTS correo_tipo (
 -- lugares, solicitudes y grupos). NO es `empresa`: esa tabla sigue siendo la entidad externa que
 -- solicita un curso.
 --  · tipo PROFESIONAL (B2C): una única cuenta, plan PROFESIONAL (límites de instructores y cursos).
---  · tipo EMPRESARIAL (B2B): plan INSTITUCIONAL (1 cuenta), EMPRESARIAL (5), EMPRESARIAL_PLUS (10) o
---    CORPORATIVO (20). Los límites y precios de referencia viven en backend/src/config/planes.js.
+--  · tipo EMPRESARIAL (B2B): cualquier plan B2B del catálogo `plan` (Institucional 1, Empresarial 5, Plus 10,
+--    Corporativo 20 o un paquete personalizado). Límites y precios de referencia: tabla `plan`.
 -- No hay cobro automático: el plan es el registro comercial de lo contratado.
 CREATE TABLE IF NOT EXISTS compania (
   id                  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   nombre              VARCHAR(150) NOT NULL,
   tipo                ENUM('PROFESIONAL','EMPRESARIAL') NOT NULL DEFAULT 'EMPRESARIAL',
-  plan                ENUM('PROFESIONAL','INSTITUCIONAL','EMPRESARIAL','EMPRESARIAL_PLUS','CORPORATIVO') NOT NULL DEFAULT 'INSTITUCIONAL',
+  plan                VARCHAR(40) NOT NULL DEFAULT 'INSTITUCIONAL' COMMENT 'plan.codigo (catálogo editable)',
   cuentas_contratadas SMALLINT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Cuentas institucionales (sedes) que el plan permite vincular',
   activo              BOOLEAN NOT NULL DEFAULT TRUE,
   created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -97,6 +125,7 @@ CREATE TABLE IF NOT EXISTS compania (
   CONSTRAINT chk_compania_tipo_plan CHECK (
     (tipo = 'PROFESIONAL' AND plan = 'PROFESIONAL' AND cuentas_contratadas = 1)
     OR (tipo = 'EMPRESARIAL' AND plan <> 'PROFESIONAL' AND cuentas_contratadas >= 1)),
+  CONSTRAINT fk_compania_plan FOREIGN KEY (plan) REFERENCES plan(codigo),
   INDEX idx_compania_nombre (nombre),
   INDEX idx_compania_tipo_activo (tipo, activo)
 ) ENGINE=InnoDB COMMENT='Clientes de MAYZER (B2C profesional o B2B empresarial); agrupa cuentas institucionales (sedes)';
@@ -190,7 +219,7 @@ CREATE TABLE IF NOT EXISTS empresa (
   nit             VARCHAR(50)  NOT NULL UNIQUE,
   direccion       VARCHAR(200),
   telefono        VARCHAR(50),
-  tipo_entidad    ENUM('empresa','grupo SENA','persona') NOT NULL DEFAULT 'empresa',
+  tipo_entidad    ENUM('empresa','institucion','persona') NOT NULL DEFAULT 'empresa',
   email           VARCHAR(150) NOT NULL,
   nombre_contacto VARCHAR(100),
   cargo_contacto  VARCHAR(100),
@@ -203,7 +232,7 @@ CREATE TABLE IF NOT EXISTS empresa (
   INDEX idx_empresa_nombre  (nombre),
   INDEX idx_empresa_ciudad  (ciudad_id),
   INDEX idx_empresa_deleted (deleted_at)
-) ENGINE=InnoDB COMMENT='Empresas, grupos SENA y personas que solicitan formación';
+) ENGINE=InnoDB COMMENT='Empresas, instituciones y personas independientes que solicitan formación';
 
 CREATE TABLE IF NOT EXISTS instructor (
   id                BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -488,6 +517,7 @@ CREATE TABLE IF NOT EXISTS contacto_solicitud (
   telefono              VARBINARY(512)  NULL     COMMENT 'Cifrado',
   tipo_cliente          ENUM('PROFESIONAL','EMPRESARIAL') NOT NULL,
   cuentas_requeridas    SMALLINT UNSIGNED NULL COMMENT 'Solo comercial',
+  plan_interes          VARCHAR(40)     NULL COMMENT 'plan.codigo elegido en el formulario (sin FK: el plan puede eliminarse)',
   categoria             VARCHAR(60)     NOT NULL COMMENT 'Motivo de contacto (comercial) o categoría del problema (soporte)',
   mensaje               TEXT            NOT NULL,
   informacion_adicional TEXT            NULL COMMENT 'Solo soporte: datos para identificar el incidente',
@@ -497,7 +527,39 @@ CREATE TABLE IF NOT EXISTS contacto_solicitud (
   updated_at            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (atendido_por) REFERENCES usuario(id) ON DELETE SET NULL,
   INDEX idx_contacto_tipo_estado (tipo, estado, created_at)
-) ENGINE=InnoDB COMMENT='Solicitudes de contacto comercial y de soporte enviadas desde la web pública';
+) ENGINE=InnoDB COMMENT='Solicitudes de contacto comercial enviadas desde la web pública (el soporte se movió a reporte_problema en 2.1)';
+
+-- ── Reportes de problemas (2.1) — desde el panel de administradores e instructores ───────────
+-- El usuario solo elige el tipo y escribe una nota; el servidor completa el resto desde su sesión/perfil y lo
+-- guarda como «foto» del momento (nombre, correo, rol, cuenta, compañía, plan, versión). Las FK quedan en NULL
+-- si luego se elimina al usuario o la cuenta, pero la foto se conserva. Los atiende el SUPERVISOR.
+CREATE TABLE IF NOT EXISTS reporte_problema (
+  id            BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  usuario_id    BIGINT UNSIGNED NULL,
+  sede_id       INT UNSIGNED    NULL,
+  compania_id   INT UNSIGNED    NULL,
+  nombre        VARCHAR(150) NOT NULL,
+  email         VARCHAR(150) NOT NULL,
+  rol           VARCHAR(30)  NOT NULL,
+  tipo_cuenta   ENUM('PROFESIONAL','EMPRESARIAL') NULL,
+  sede_nombre   VARCHAR(150) NULL,
+  compania_nombre VARCHAR(150) NULL,
+  plan          VARCHAR(40)  NULL,
+  tipo          ENUM('ERROR','ACCESO','INCIDENTE_TECNICO','CONSULTA') NOT NULL,
+  nota          TEXT NOT NULL,
+  version_app   VARCHAR(20)  NULL,
+  navegador     VARCHAR(255) NULL COMMENT 'User-Agent truncado',
+  estado        ENUM('NUEVA','EN_GESTION','CERRADA') NOT NULL DEFAULT 'NUEVA',
+  atendido_por  BIGINT UNSIGNED NULL,
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (usuario_id)   REFERENCES usuario(id)  ON DELETE SET NULL,
+  FOREIGN KEY (sede_id)      REFERENCES sede(id)     ON DELETE SET NULL,
+  FOREIGN KEY (compania_id)  REFERENCES compania(id) ON DELETE SET NULL,
+  FOREIGN KEY (atendido_por) REFERENCES usuario(id)  ON DELETE SET NULL,
+  INDEX idx_reporte_estado (estado, created_at),
+  INDEX idx_reporte_usuario (usuario_id, created_at)
+) ENGINE=InnoDB COMMENT='Reportes de problemas de los usuarios del panel (datos del reportante completados por el servidor)';
 
 -- ─────────────────────────────────────────────
 -- Salvaguardas de integridad multisede (defensa en profundidad)

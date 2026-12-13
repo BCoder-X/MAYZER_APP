@@ -79,6 +79,19 @@ for (const [tabla, nombres] of Object.entries(catalogos)) {
   w();
 }
 
+// Planes comerciales predeterminados (catálogo editable desde el panel del SUPERVISOR). Se insertan solo si no
+// existen: un re-seed NO pisa los precios, nombres o características que el SUPERVISOR haya cambiado.
+const { PLANES_PREDETERMINADOS } = require('../../backend/src/config/planes');
+w('-- Planes comerciales predeterminados (precios de referencia; editables en el panel)');
+for (const p of PLANES_PREDETERMINADOS) {
+  ins('plan', {
+    codigo: p.codigo, nombre: p.nombre, segmento: p.segmento, precio_mensual: p.precioMensual, cuentas: p.cuentas,
+    max_instructores: p.maxInstructores, max_cursos: p.maxCursos, descripcion: p.descripcion,
+    caracteristicas: JSON.stringify(p.caracteristicas), destacado: p.destacado, activo: true, predeterminado: true,
+  }, `codigo = ${q(p.codigo)}`);
+}
+w();
+
 w(`INSERT INTO pais (nombre) VALUES ('Colombia')\nON DUPLICATE KEY UPDATE nombre = VALUES(nombre);\n`);
 const CIUDADES = ['Palmira', 'Cali', 'Buga', 'Tuluá', 'Yumbo', 'Cartago', 'Jamundí', 'Candelaria'];
 for (const c of CIUDADES) ins('ciudad', { nombre: c, departamento: 'Valle del Cauca', pais: 'Colombia' },

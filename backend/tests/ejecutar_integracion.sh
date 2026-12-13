@@ -36,6 +36,7 @@ correr "unitarias"      npm test --silent
 reiniciar_bd; correr "base_de_datos" npm run test:db --silent
 reiniciar_bd; iniciar_api;                      correr "multisede"  node tests/integracion/multisede.test.js
 reiniciar_bd; iniciar_api CONTACTO_LIMITE_HORA=25; correr "compania"   node tests/integracion/compania.test.js
+reiniciar_bd; iniciar_api;                      correr "planes"     node tests/integracion/planes.test.js
 reiniciar_bd; iniciar_api;                      correr "perfil"     node tests/integracion/perfil.test.js
 reiniciar_bd
 iniciar_api MAIL_HOST=127.0.0.1 MAIL_PORT=2525 MAIL_USER=notificaciones@mayzer.test MAIL_PASS=x MAIL_RETRY_DELAY_MS=40 MAIL_MAX_INTENTOS=3

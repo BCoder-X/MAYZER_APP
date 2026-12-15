@@ -6,6 +6,41 @@ El historial interno detallado de las fases de desarrollo (Beta 0.0.0 a 14) se c
 
 ---
 
+## 2.1.1.0 — Persistencia reforzada, inicialización automática y superadministrador inicial — 2026-12-13
+**Versión anterior:** 2.1.0.1 · **Nueva versión:** 2.1.1.0 (`2.1.1` en `package.json`). MENOR: función nueva compatible (arranque con inicialización). Sin cambios de esquema ni migración nueva.
+
+### 1. Versión
+- `VERSION`, `frontend/package.json` y `backend/package.json` (+ lock), `SECURITY.md`, `LICENSE`, `THIRD_PARTY_LICENSES.md`, `README.md`, `DOKPLOY.md` y la prueba de lanzamiento, de `2.1.0.1` a `2.1.1.0`.
+
+### 2. Persistencia de la base de datos (Docker Compose)
+- Los volúmenes con nombre `mayzer_db_data`, `mayzer_uploads` y `mayzer_backups` **conservan sus nombres** (renombrarlos haría que Docker creara volúmenes nuevos y vacíos; la base existente se sigue reutilizando sin tocarla). Se agregó `stop_grace_period: 60s` a MySQL (cierre limpio en cada redespliegue) y comentarios que señalan qué operaciones conservan los datos y cuáles los destruyen (`down -v`, `volume prune`, borrar la app con volúmenes).
+- `schema.sql` sigue montándose en `docker-entrypoint-initdb.d`: MySQL solo lo ejecuta con el volumen vacío; con datos existentes se ignora.
+- Nuevo `scripts/verificar_volumenes.sh` (solo lectura): lista los volúmenes, su tamaño y detecta volúmenes duplicados tras renombrar el proyecto. `DOKPLOY.md` incluye la sección «Persistencia de datos» (contraseñas de BD que solo rigen al crear la base, etc.).
+
+### 3. Superadministrador inicial e inicialización idempotente
+- El contenedor `backend` arranca con `src/scripts/arranque.js` (en Node, sin scripts de shell): ejecuta `src/scripts/inicializar.js` y luego la aplicación. Un fallo o demora de la inicialización **no impide** que la aplicación arranque (`MAYZER_SALTAR_INIT=true` la omite). En desarrollo, `npm run dev` sigue ejecutando `index.js` directamente.
+- `inicializar.js`: espera a MySQL y toma un cerrojo `GET_LOCK` (réplicas simultáneas); verifica el esquema; **avisa de migraciones pendientes** y las aplica solo con `MAYZER_AUTOMIGRAR=true` (por defecto `false`); **carga los catálogos solo si la base es nueva** (faltan los roles), sin datos de demostración y sin volver a sembrar una base con información; **crea el superadministrador solo si no existe ningún SUPERVISOR**.
+- Rol: el rol de máximo alcance del sistema es **SUPERVISOR** (id 3); no se creó un rol «SUPER_ADMIN» porque obligaría a cambiar restricciones de BD y permisos. Variables: `SUPERADMIN_USUARIO`, `SUPERADMIN_EMAIL`, `SUPERADMIN_NOMBRE`, `SUPERADMIN_PASSWORD` (contraseña con bcrypt, política 8–72 con letras y números, correos `@mayzer.test` rechazados, nunca se imprime).
+- Garantías: no duplica la cuenta; no cambia usuario ni contraseña de un SUPERVISOR existente aunque cambien las variables; si el usuario/correo pedido pertenece a otro rol no lo modifica ni lo eleva; si faltan variables solo avisa. `db_init.js` y `migrar.js` pasan a exportar funciones (siguen funcionando por línea de comandos). Nuevo `npm run db:inicializar`.
+- `crear_supervisor.js` se conserva para crear **otros** SUPERVISORES.
+
+### Compatibilidad y despliegue
+- Sin migración nueva. Para una base existente: redespliega con la nueva versión; el log del backend mostrará `[init] Ya existe un SUPERVISOR…` y no cambiará nada. Se pueden dejar vacías las variables `SUPERADMIN_*`.
+- Tras el primer ingreso con la cuenta creada: cambia la contraseña y **borra `SUPERADMIN_PASSWORD` del entorno**.
+
+### Pruebas
+- Backend: 58 unitarias (4 nuevas), integración de inicialización (**26 verificaciones nuevas**: base nueva, repetición con otras variables, catálogo no re-sembrado, 4 arranques simultáneos, variables inválidas, base con información idéntica antes/después, conflicto de roles, base 1.0.0.0 con y sin `MAYZER_AUTOMIGRAR`, base sin esquema, arranque completo y login del superadministrador) y las suites existentes. Frontend: sin cambios funcionales.
+- Limitación: este entorno no tiene Docker; el `docker-compose.yml` se validó como YAML y la lógica de arranque con MySQL/MariaDB reales, pero no se levantó el stack con `docker compose`.
+
+---
+
+## 2.1.0.1 — Corrección del arranque en desarrollo — 2026-12-13
+**Versión anterior:** 2.1.0.0 · **Nueva versión:** 2.1.0.1 (`2.1.0` en `package.json`). Revisión: sin cambios de código de la aplicación, de base de datos ni de migración.
+- **Corregido (desarrollo):** `npm run dev` ejecutaba `node --watch src/index.js`, que vigila todos los archivos que carga la app, incluido `node_modules`. Una instalación de paquetes, o un sincronizador (OneDrive en `Desktop`), modificaba esos archivos y el servidor se reiniciaba a mitad de la escritura, dejando paquetes incompletos (`Error: Cannot find module 'setprototypeof'`). El script pasa a `node --watch-path=./src src/index.js`: solo se reinicia al cambiar el código propio.
+- **Documentación:** `README.md` incluye cómo reparar un `node_modules` dañado y por qué conviene mantener el proyecto fuera de carpetas sincronizadas. Producción y Docker no se ven afectados (usan `npm start`).
+
+---
+
 ## 2.1.0.0 — Planes y paquetes editables, Instituciones y reportes desde el panel — 2026-12-12
 **Versión anterior:** 2.0.0.1 · **Nueva versión:** 2.1.0.0 (`2.1.0` en `package.json`). MENOR: funciones nuevas y migración de BD compatible; la API de 2.0.x sigue funcionando (el formulario de soporte público se retira por diseño, ver abajo).
 

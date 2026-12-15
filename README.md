@@ -1,6 +1,6 @@
 # MAYZER — Gestión Integral de Cursos (SENA, multisede)
 
-**Versión 2.1.0.0** (SaaS B2C + B2B con planes y paquetes editables; historial en `CHANGELOG.md`) · Autoría: Bryan David López Campos (alias de GitHub: [BCoder-X](https://github.com/BCoder-X)) · [`NOTAS_DE_VERSION.md`](NOTAS_DE_VERSION.md) · [`SECURITY.md`](SECURITY.md) · [`LICENSE`](LICENSE) · [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) · Historial interno: [`docs/historial-interno/`](docs/historial-interno/)
+**Versión 2.1.1.0** (SaaS B2C + B2B con planes y paquetes editables; historial en `CHANGELOG.md`) · Autoría: Bryan David López Campos (alias de GitHub: [BCoder-X](https://github.com/BCoder-X)) · [`NOTAS_DE_VERSION.md`](NOTAS_DE_VERSION.md) · [`SECURITY.md`](SECURITY.md) · [`LICENSE`](LICENSE) · [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) · Historial interno: [`docs/historial-interno/`](docs/historial-interno/)
 
 Stack: Node.js 22 · Express 5 · MySQL 8.4 LTS (probado en MariaDB 10.11) · React 19 + Vite · nginx (producción).
 
@@ -79,7 +79,16 @@ Solo `database/schema.sql` + `database/seed.sql`. Ver [`database/README.md`](dat
 - Riesgos residuales y límites de lo verificado: sección 7 de `docs/historial-interno/INFORME_FASE11.md`. **Ningún sistema es invulnerable**: esto reduce el riesgo de forma demostrable, no lo elimina.
 
 ## Autoría, versión y verificación de la entrega
-- **Versión: 2.1.0.0**, definida en `VERSION` y en el campo `mayzerVersion` de `backend/package.json` y `frontend/package.json` (el campo estándar `version` lleva `2.1.0` porque npm solo admite tres números). Se muestra en la portada, en `/ayuda`, en «Acerca de» y en `GET /api/health`. Los números 11, 13, 14, 1.1.1… del historial son **versiones internas**.
+- **Versión: 2.1.1.0**, definida en `VERSION` y en el campo `mayzerVersion` de `backend/package.json` y `frontend/package.json` (el campo estándar `version` lleva `2.1.1` porque npm solo admite tres números). Se muestra en la portada, en `/ayuda`, en «Acerca de» y en `GET /api/health`. Los números 11, 13, 14, 1.1.1… del historial son **versiones internas**.
 - **Autor:** Bryan David López Campos · **alias:** BCoder-X. Es una **declaración textual**, no una firma criptográfica.
 - **Integridad y firma:** junto al ZIP se entrega `<zip>.sha256`. Para firmar con **tu** clave GPG ejecuta `bash scripts/firmar_entrega.sh <zip> [ID_CLAVE]` (crea `.sha256` y `.asc`) y verifica con `bash scripts/verificar_entrega.sh <zip>`. La clave privada nunca se sube al repositorio. La firma identifica la publicación; **no reemplaza** las revisiones de seguridad.
 - **Licencia:** ver `LICENSE` (todos los derechos reservados) y `THIRD_PARTY_LICENSES.md` para los componentes de terceros. El año y la licencia se muestran en `frontend/src/config/acercaDe.js`; los datos legales que siguen «Pendiente de confirmar» están allí mismo.
+
+## Solución de problemas en desarrollo (Windows / OneDrive)
+**`Error: Cannot find module 'setprototypeof'` (u otro paquete de `node_modules`) al ejecutar `npm run dev`.**
+`node_modules` quedó incompleto o dañado. Suele pasar si el proyecto está en una carpeta sincronizada (OneDrive: `Desktop`, `Documentos`) porque el sincronizador bloquea y reescribe miles de archivos mientras `npm` los instala, o si se ejecuta `npm install` con el servidor en marcha. Solución:
+1. Detén el servidor (`Ctrl + C`) y, de preferencia, **mueve el proyecto fuera de OneDrive** (p. ej. `C:\dev\MAYZER`) o pausa la sincronización mientras instalas.
+2. Borra la carpeta dañada: en PowerShell, `cd backend` y `cmd /c rmdir /s /q node_modules` (si falla por rutas largas, cierra el editor y repite).
+3. Reinstala exactamente lo bloqueado en `package-lock.json`: `npm ci`. Haz lo mismo en `frontend` si también falla.
+4. Arranca de nuevo con `npm run dev`.
+Usa **Node 22 LTS** (la misma versión que producción, `node:22-alpine`); versiones más nuevas (p. ej. 26) cumplen `engines` pero no se prueban aquí. Desde 2.1.0.1, `npm run dev` solo vigila `src/`, de modo que las instalaciones ya no reinician el servidor.

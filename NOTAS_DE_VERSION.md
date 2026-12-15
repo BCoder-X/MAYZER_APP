@@ -1,5 +1,17 @@
 # MAYZER — Notas de versión
 
+## Versión 2.1.1.0 — Persistencia reforzada, inicialización automática y superadministrador inicial
+**Fecha:** 13 de diciembre de 2026 · Detalle completo en `CHANGELOG.md`.
+- **Persistencia de datos:** los volúmenes `mayzer_db_data`, `mayzer_uploads` y `mayzer_backups` conservan la información al reiniciar, actualizar o redesplegar (no se renombraron: la base existente se reutiliza tal cual). Apagado ordenado de MySQL y guía de qué operaciones sí destruyen datos; nuevo `scripts/verificar_volumenes.sh` (solo lectura).
+- **Superadministrador inicial:** al arrancar, el backend crea una cuenta con rol **SUPERVISOR** (el rol de máximo alcance; no existe un rol «SUPER_ADMIN» aparte) a partir de `SUPERADMIN_*`, **solo si no existe ningún SUPERVISOR**. Idempotente: nunca duplica ni sobrescribe credenciales.
+- **Inicialización segura al arrancar:** carga los catálogos solo en una base nueva y avisa de migraciones pendientes (las aplica solo con `MAYZER_AUTOMIGRAR=true`).
+- Sin cambios de esquema respecto de 2.1.0.x: no hay migración nueva.
+
+## Versión 2.1.0.1 — Corrección del arranque en desarrollo (revisión)
+**Fecha:** 13 de diciembre de 2026. Sin cambios en la aplicación ni en la base de datos respecto de 2.1.0.0.
+- `npm run dev` (backend) vigilaba también `node_modules`: si una instalación o un sincronizador de archivos (OneDrive) tocaba esas carpetas, reiniciaba el servidor a mitad de la escritura y aparecían errores como `Cannot find module 'setprototypeof'`. Ahora solo vigila `src/` (`node --watch-path=./src`).
+- Nueva guía «Solución de problemas en desarrollo (Windows / OneDrive)» en `README.md`.
+
 ## Versión 2.1.0.0 — Planes y paquetes editables, instituciones y reportes desde el panel
 **Fecha:** 12 de diciembre de 2026 · Detalle completo en `CHANGELOG.md`.
 - **Paquetes personalizados:** el Supervisor crea paquetes con la cantidad de cuentas que elija (6, 7, 8… o cualquier otra) además de los planes predeterminados.

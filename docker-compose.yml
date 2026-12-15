@@ -3,20 +3,35 @@
 #   - Sin container_name (Dokploy gestiona los nombres; evita conflictos).
 #   - El frontend NO publica el puerto 80: lo enruta Traefik (pestaña Domains → servicio «frontend», puerto 80).
 #   - TRUST_PROXY=2: hay dos proxies delante de la API (Traefik → nginx). Con 1 todos los usuarios compartirían IP.
-#   - La base solo se inicializa con schema.sql; los catálogos se cargan con DOKPLOY.md (paso 5), sin datos de demo.
+#   - La base solo se inicializa con schema.sql (y únicamente cuando el volumen está VACÍO). Al arrancar, el backend ejecuta
+#     una inicialización idempotente (src/scripts/arranque.js): carga los catálogos si la base es nueva y crea el
+#     superadministrador inicial (rol SUPERVISOR) si no existe ninguno. Nunca sobrescribe datos. Ver DOKPLOY.md.
+#
+# PERSISTENCIA DE DATOS — LEE ESTO ANTES DE MODIFICAR EL ARCHIVO
+#   Los datos viven en volúmenes con nombre (al final del archivo): mayzer_db_data (MySQL), mayzer_uploads (documentos de
+#   aspirantes) y mayzer_backups (respaldos). Reiniciar, actualizar o volver a desplegar NO los toca.
+#   NO ELIMINAN LOS DATOS: «Redeploy», «Restart», «Stop», actualizar la imagen o el código.
+#   SÍ LOS ELIMINAN:     «docker compose down -v», «docker volume rm/prune», o borrar la aplicación en Dokploy marcando
+#                        «eliminar volúmenes».
+#   NO CAMBIES los nombres de los volúmenes ni el nombre de la aplicación en Dokploy: Docker prefija el volumen con el
+#   nombre del proyecto, y renombrar crea un volumen NUEVO y VACÍO (la base «parecería» perdida; los datos siguen en el
+#   volumen anterior). Para comprobarlo: scripts/verificar_volumenes.sh.
 # Los secretos se definen en la pestaña «Environment» de Dokploy (ver .env.docker.example y DOKPLOY.md).
 services:
   db:
     image: mysql:8.4
     restart: unless-stopped
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    # Apagado ordenado: da tiempo a InnoDB para volcar y cerrar limpio en cada redeploy/reinicio (evita recuperaciones de crash).
+    stop_grace_period: 60s
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD}
       MYSQL_DATABASE: mayzer_db
       MYSQL_USER: mayzer_user
       MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD}
     volumes:
-      - mayzer_db_data:/var/lib/mysql
+      - mayzer_db_data:/var/lib/mysql   # datos persistentes: sobreviven a reinicios, actualizaciones y redeploys
+      # schema.sql solo se ejecuta cuando /var/lib/mysql está VACÍO (primera vez). Con datos existentes MySQL lo ignora.
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     # El puerto de MySQL no se publica: solo es accesible dentro de la red de Docker.
     healthcheck:
@@ -57,6 +72,14 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
       PORT: 3001
       BACKUP_DIR: /app/backups
+      # Inicialización automática (idempotente) al arrancar. Ver DOKPLOY.md → «Superadministrador inicial».
+      # El superadministrador (rol SUPERVISOR) se crea SOLO si no existe ningún SUPERVISOR; si ya hay uno, estas variables se ignoran.
+      SUPERADMIN_USUARIO: ${SUPERADMIN_USUARIO:-}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
+      SUPERADMIN_NOMBRE: ${SUPERADMIN_NOMBRE:-}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
+      MAYZER_AUTOMIGRAR: ${MAYZER_AUTOMIGRAR:-false}   # true = aplica migraciones pendientes al arrancar (haz respaldo antes)
+      MAYZER_SALTAR_INIT: ${MAYZER_SALTAR_INIT:-false}  # true = no ejecuta la inicialización
     volumes:
       - mayzer_uploads:/app/uploads
       - mayzer_backups:/app/backups     # el backend solo lista, solicita y entrega respaldos (los hace «backup»)
@@ -103,6 +126,7 @@ services:
     expose:
       - "80"
 
+# Volúmenes persistentes. NO renombrar estas claves (ver el encabezado): hacerlo crea volúmenes vacíos nuevos.
 volumes:
   mayzer_db_data:
   mayzer_uploads:

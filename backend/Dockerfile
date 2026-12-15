@@ -7,4 +7,5 @@ COPY src ./src
 RUN mkdir -p uploads/documentos && chown -R node:node /app
 USER node
 EXPOSE 3001
-CMD ["node", "src/index.js"]
+# arranque.js ejecuta primero la inicialización idempotente (catálogos y superadministrador inicial) y luego la app.
+CMD ["node", "src/scripts/arranque.js"]

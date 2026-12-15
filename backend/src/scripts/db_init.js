@@ -147,4 +147,4 @@ if (require.main === module) {
   main().catch((e) => { console.error('[db] ERROR:', e.message); process.exit(1); });
 }
 
-module.exports = { dividirSentencias };
+module.exports = { dividirSentencias, ejecutarArchivo };
